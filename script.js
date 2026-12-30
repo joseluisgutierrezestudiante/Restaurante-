@@ -1,153 +1,83 @@
 (function () {
   "use strict";
 
-  var WHATSAPP_PHONE = "573000000000";
-  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var hasFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  var root = document.documentElement;
+  // ---------- Constantes ----------
+  const WHATSAPP_PHONE = "573000000000";
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hasFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const root = document.documentElement;
   root.classList.add("js");
 
-  /* ---------- Loader ---------- */
-  var loader = document.getElementById("loader");
-  var loaderTimer;
-
-  function hideLoader() {
-    if (!loader || loader.classList.contains("is-hidden")) return;
-    window.clearTimeout(loaderTimer);
-    loader.classList.add("is-hidden");
-    document.body.style.overflow = "";
-    loaderTimer = window.setTimeout(function () {
-      if (loader.parentNode) loader.parentNode.removeChild(loader);
-    }, 900);
-  }
-
+  // ---------- Loader ----------
+  const loader = document.getElementById("loader");
   if (loader) {
     document.body.style.overflow = "hidden";
-    loaderTimer = window.setTimeout(hideLoader, 2600);
-    window.addEventListener("load", hideLoader);
+    const loaderTimer = setTimeout(() => {
+      loader.classList.add("is-hidden");
+      document.body.style.overflow = "";
+      setTimeout(() => {
+        if (loader.parentNode) loader.parentNode.removeChild(loader);
+      }, 700);
+    }, 1400);
+    window.addEventListener("load", () => clearTimeout(loaderTimer));
   }
 
-  /* ---------- Año ---------- */
-  var yearEl = document.getElementById("year");
+  // ---------- Año ----------
+  const yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-  /* ---------- Navbar ---------- */
-  var navbar = document.getElementById("navbar");
-  var navToggle = document.getElementById("nav-toggle");
-  var navMenu = document.getElementById("nav-menu");
+  // ---------- Tema Día / Noche ----------
+  const themeToggle = document.getElementById("themeToggle");
+  const themeLabel = document.getElementById("themeLabel");
 
-  function onScroll() {
-    navbar.classList.toggle("is-scrolled", window.scrollY > 30);
-    requestParallax();
-  }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-
-  function closeMenu() {
-    navMenu.classList.remove("is-open");
-    navToggle.setAttribute("aria-expanded", "false");
-  }
-
-  if (navToggle && navMenu) {
-    navToggle.addEventListener("click", function () {
-      var isOpen = navMenu.classList.toggle("is-open");
-      navToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
-    });
-    navMenu.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", closeMenu);
-    });
-    document.addEventListener("click", function (e) {
-      if (!navMenu.contains(e.target) && !navToggle.contains(e.target)) closeMenu();
-    });
-  }
-
-  /* ---------- WhatsApp flotante ---------- */
-  var waFloat = document.getElementById("waFloat");
-  if (waFloat && WHATSAPP_PHONE) {
-    waFloat.setAttribute(
-      "href",
-      "https://wa.me/" +
-        WHATSAPP_PHONE +
-        "?text=" +
-        encodeURIComponent("Hola Fogón Artesano, me gustaría reservar una mesa.")
-    );
-  }
-
-  /* ---------- Tema Día / Noche ---------- */
-  var themeToggle = document.getElementById("themeToggle");
-  var themeLabel = document.getElementById("themeLabel");
-  var heroEyebrow = document.getElementById("heroEyebrow");
-  var heroSub = document.getElementById("heroSub");
-
-  var HERO_COPY = {
+  const HERO_COPY = {
     night: {
-      eyebrow: "Fogón Artesano · Restaurante de autor",
-      sub: "Sabores de autor, ingredientes de temporada y una experiencia pensada para los sentidos, en pleno corazón de la ciudad."
+      eyebrow: "Fogón Artesano · Cocina de autor · Bucaramanga",
+      sub: "Trucha de Berlín, cacao de San Vicente, café de Rionegro y yuca braseada. Servicio solo por reserva."
     },
     day: {
-      eyebrow: "Fogón Artesano · Brunch y almuerzos",
-      sub: "Platos ligeros, pan recién horneado y luminosos veranos en cada mesa, bajo la luz del mediodía."
+      eyebrow: "Fogón Artesano · Brunch y almuerzos · Bucaramanga",
+      sub: "Platos de brasa, producto de Santander y luz natural en cada mesa."
     }
   };
 
-  function activateTab(category) {
-    var tab = document.querySelector('.tab[data-category="' + category + '"]');
-    if (!tab) return;
-    document.querySelectorAll(".tab").forEach(function (t) {
-      t.classList.remove("is-active");
-      t.setAttribute("aria-selected", "false");
-      t.tabIndex = -1;
-    });
-    tab.classList.add("is-active");
-    tab.setAttribute("aria-selected", "true");
-    tab.tabIndex = 0;
-
-    document.querySelectorAll(".menu-panel").forEach(function (panel) {
-      panel.classList.remove("is-active");
-    });
-    var target = document.getElementById("panel-" + category);
-    if (target) {
-      target.classList.add("is-active");
-      target.querySelectorAll(".dish.reveal").forEach(function (dish, i) {
-        dish.style.transitionDelay = i * 70 + "ms";
-        dish.classList.add("is-visible");
-      });
-    }
-  }
-
-  function activeCategoryVisibleIn(theme) {
-    var active = document.querySelector(".tab.is-active");
-    if (!active) return true;
-    var cat = active.getAttribute("data-category");
-    if (cat === "brunch") return theme === "day";
-    if (cat === "cocteleria") return theme === "night";
-    return true;
+  function getSavedTheme() {
+    try { return localStorage.getItem("fa-theme"); } catch (e) { return null; }
   }
 
   function applyTheme(theme) {
     root.setAttribute("data-theme", theme);
-    themeLabel.textContent = theme === "night" ? "Día" : "Noche";
-    themeToggle.setAttribute("aria-pressed", theme === "day" ? "true" : "false");
+    const isDay = theme === "day";
+    themeLabel.textContent = isDay ? "Noche" : "Día";
+    themeToggle.setAttribute("aria-pressed", isDay ? "true" : "false");
+    themeToggle.setAttribute("aria-label", isDay ? "Cambiar a modo noche" : "Cambiar a modo día");
 
-    var copy = HERO_COPY[theme];
-    heroEyebrow.textContent = copy.eyebrow;
-    heroSub.textContent = copy.sub;
+    const copy = HERO_COPY[theme];
+    const heroEyebrow = document.getElementById("heroEyebrow");
+    const heroSub = document.getElementById("heroSub");
+    if (heroEyebrow) heroEyebrow.textContent = copy.eyebrow;
+    if (heroSub) heroSub.textContent = copy.sub;
 
-    if (!activeCategoryVisibleIn(theme)) {
-      activateTab("entradas");
+    const activeTab = document.querySelector(".tab.is-active");
+    if (activeTab) {
+      const cat = activeTab.getAttribute("data-category");
+      if ((cat === "brunch" && !isDay) || (cat === "cocteleria" && isDay)) {
+        const entradas = document.querySelector('.tab[data-category="entradas"]');
+        if (entradas) entradas.click();
+      }
     }
   }
 
-  var savedTheme = null;
-  try { savedTheme = localStorage.getItem("fa-theme"); } catch (e) { savedTheme = null; }
-  applyTheme(savedTheme === "day" ? "day" : "night");
+  const savedTheme = getSavedTheme();
+  const prefersDay = window.matchMedia("(prefers-color-scheme: light)").matches;
+  applyTheme(savedTheme === "day" || (savedTheme === null && prefersDay) ? "day" : "night");
 
   if (themeToggle) {
-    themeToggle.addEventListener("click", function () {
-      var next = root.getAttribute("data-theme") === "night" ? "day" : "night";
-      var commit = function () {
+    themeToggle.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "night" ? "day" : "night";
+      const commit = () => {
         applyTheme(next);
-        try { localStorage.setItem("fa-theme", next); } catch (e) { /* sin almacenamiento */ }
+        try { localStorage.setItem("fa-theme", next); } catch (e) {}
       };
       if (document.startViewTransition && !reduceMotion) {
         document.startViewTransition(commit);
@@ -157,205 +87,80 @@
     });
   }
 
-  /* ---------- Ocupación en tiempo real (simulada) ---------- */
-  var occHero = document.getElementById("occHero");
-  var occHeroText = document.getElementById("occHeroText");
-  var occBooking = document.querySelector(".occ--big");
-  var occBookingText = document.getElementById("occBookingText");
+  // ---------- Navbar ----------
+  const navbar = document.getElementById("header");
+  const navToggle = document.getElementById("navToggle");
+  const navMenu = document.getElementById("nav");
 
-  function occupancyNow() {
-    var now = new Date();
-    var h = now.getHours();
-    var m = now.getMinutes() / 60;
-    var inDay = h >= 13 && h < 16;
-    var inNight = h >= 20 && h < 24;
-    var open = inDay || inNight;
-    var base;
-    if (inDay) base = 0.5 + (h - 13 + m) * 0.09;
-    else if (inNight) base = 0.62 + (h - 20 + m) * 0.1;
-    else base = 0.5;
-    var drift = ((now.getDate() * 7 + now.getMonth() * 3) % 17) / 100;
-    var occ = open ? base + drift - 0.06 : 0.5 + drift / 3;
-    return Math.round(Math.min(0.97, Math.max(0.5, occ)) * 100);
+  function onScroll() {
+    if (navbar) navbar.classList.toggle("is-scrolled", window.scrollY > 30);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  function closeMenu() {
+    if (navMenu) navMenu.classList.remove("is-open");
+    if (navToggle) navToggle.setAttribute("aria-expanded", "false");
   }
 
-  function renderOccupancy() {
-    var pct = occupancyNow();
-    var msg, level;
-    if (pct >= 85) { msg = "¡Últimas mesas disponibles!"; level = "high"; }
-    else if (pct >= 70) { msg = "Quedan pocas mesas"; level = "mid"; }
-    else { msg = "Buena disponibilidad"; level = "low"; }
-
-    var text = "Ocupación de hoy: " + pct + "% · " + msg;
-    if (occHeroText) occHeroText.textContent = text;
-    if (occBookingText) occBookingText.textContent = text;
-
-    [occHero, occBooking].forEach(function (el) {
-      if (!el) return;
-      el.classList.remove("occ--low", "occ--mid", "occ--high");
-      el.classList.add("occ--" + level);
+  if (navToggle && navMenu) {
+    navToggle.addEventListener("click", () => {
+      const isOpen = navMenu.classList.toggle("is-open");
+      navToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    });
+    navMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", closeMenu);
+    });
+    document.addEventListener("click", (e) => {
+      if (!navMenu.contains(e.target) && !navToggle.contains(e.target)) closeMenu();
     });
   }
 
-  renderOccupancy();
-  window.setInterval(renderOccupancy, 60000);
-
-  /* ---------- Cursor personalizado ---------- */
-  var cursor = document.getElementById("cursor");
-  var cursorLabel = document.getElementById("cursorLabel");
-  var cursorPos = { x: -100, y: -100 };
-  var cursorTarget = { x: -100, y: -100 };
-  var cursorRaf = null;
-
-  if (cursor && hasFinePointer && !reduceMotion) {
-    document.addEventListener("mousemove", function (e) {
-      cursorTarget.x = e.clientX;
-      cursorTarget.y = e.clientY;
-      cursor.classList.add("is-visible");
-      if (cursorRaf === null) cursorLoop();
-    });
-    document.addEventListener("mouseleave", function () {
-      cursor.classList.remove("is-visible");
-    });
-    document.addEventListener(
-      "mouseover",
-      function (e) {
-        var explore = e.target.closest(".gallery__item");
-        var interactive = e.target.closest(
-          "a, button, .tab, .chip, .seat, input, select, .occasion-chip, .read-toggle, .pay-option"
-        );
-        cursor.classList.toggle("is-explore", !!explore);
-        cursor.classList.toggle("is-link", !!interactive && !explore);
-        if (explore && cursorLabel) {
-          cursorLabel.textContent = "Explorar";
-        }
-      },
-      { passive: true }
+  // ---------- WhatsApp flotante ----------
+  const waFloat = document.getElementById("waFloat");
+  if (waFloat && WHATSAPP_PHONE) {
+    waFloat.setAttribute(
+      "href",
+      `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent("Hola Fogón Artesano, me gustaría reservar una mesa.")}`
     );
-
-    function cursorLoop() {
-      cursorPos.x += (cursorTarget.x - cursorPos.x) * 0.22;
-      cursorPos.y += (cursorTarget.y - cursorPos.y) * 0.22;
-      cursor.style.transform =
-        "translate3d(" + cursorPos.x + "px, " + cursorPos.y + "px, 0) translate(-50%, -50%)";
-      cursorRaf = window.requestAnimationFrame(cursorLoop);
-    }
   }
 
-  /* ---------- Scroll reveal ---------- */
-  var revealEls = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+  // ---------- Menú: pestañas ----------
+  function activateTab(category) {
+    const tab = document.querySelector(`.tab[data-category="${category}"]`);
+    if (!tab) return;
 
-  function revealIn(el) {
-    el.classList.add("is-visible");
-  }
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.classList.remove("is-active");
+      t.setAttribute("aria-selected", "false");
+      t.tabIndex = -1;
+    });
+    tab.classList.add("is-active");
+    tab.setAttribute("aria-selected", "true");
+    tab.tabIndex = 0;
 
-  if (reduceMotion || !("IntersectionObserver" in window)) {
-    revealEls.forEach(function (el) { el.classList.add("is-visible"); });
-  } else {
-    var revealObserver = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            revealIn(entry.target);
-            revealObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.14, rootMargin: "0px 0px -50px 0px" }
-    );
-    revealEls.forEach(function (el) { revealObserver.observe(el); });
-  }
-
-  /* ---------- Reveal por recorte (clip-path) + parallax cinematográfico ---------- */
-  var clipEls = Array.prototype.slice.call(document.querySelectorAll("[data-clip]"));
-  var hasGsap = !!(window.gsap && window.ScrollTrigger);
-
-  if (clipEls.length) {
-    if (reduceMotion) {
-      clipEls.forEach(function (el) { el.classList.add("is-revealed"); });
-    } else if (hasGsap) {
-      window.gsap.registerPlugin(window.ScrollTrigger);
-      clipEls.forEach(function (el) {
-        window.gsap.fromTo(
-          el,
-          { clipPath: "inset(0 100% 0 0)" },
-          {
-            clipPath: "inset(0 0 0 0)",
-            duration: 1.2,
-            ease: "expo.out",
-            scrollTrigger: { trigger: el, start: "top 86%", once: true }
-          }
-        );
+    document.querySelectorAll(".menu-panel").forEach((panel) => {
+      panel.classList.remove("is-active");
+    });
+    const target = document.getElementById(`panel-${category}`);
+    if (target) {
+      target.classList.add("is-active");
+      target.querySelectorAll(".dish").forEach((dish, i) => {
+        dish.style.transitionDelay = i * 60 + "ms";
+        dish.classList.remove("is-filtered");
       });
-      var heroVideo = document.querySelector(".hero__video");
-      if (heroVideo) {
-        window.gsap.fromTo(
-          heroVideo,
-          { y: 42 },
-          {
-            y: -42,
-            ease: "none",
-            scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true }
-          }
-        );
-      }
-    } else {
-      if (!("IntersectionObserver" in window)) {
-        clipEls.forEach(function (el) { el.classList.add("is-revealed"); });
-      } else {
-        var clipObserver = new IntersectionObserver(
-          function (entries) {
-            entries.forEach(function (entry) {
-              if (entry.isIntersecting) {
-                entry.target.classList.add("is-revealed");
-                clipObserver.unobserve(entry.target);
-              }
-            });
-          },
-          { threshold: 0.18, rootMargin: "0px 0px -40px 0px" }
-        );
-        clipEls.forEach(function (el) { clipObserver.observe(el); });
-      }
     }
   }
 
-  /* ---------- Parallax ---------- */
-  var parallaxEl = document.querySelector(".parallax");
-  var parallaxTickPending = false;
-
-  function requestParallax() {
-    if (!parallaxEl || reduceMotion) return;
-    if (!parallaxTickPending) {
-      parallaxTickPending = true;
-      window.requestAnimationFrame(parallaxTick);
-    }
-  }
-
-  function parallaxTick() {
-    parallaxTickPending = false;
-    var rect = parallaxEl.getBoundingClientRect();
-    if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-    var speed = parseFloat(parallaxEl.getAttribute("data-speed")) || 0.08;
-    var offset = rect.top + rect.height / 2 - window.innerHeight / 2;
-    parallaxEl.style.transform = "translateY(" + offset * speed + "px)";
-  }
-
-  if (parallaxEl) {
-    requestParallax();
-    window.addEventListener("resize", requestParallax, { passive: true });
-  }
-
-  /* ---------- Menú: pestañas ---------- */
-  var tabEls = Array.prototype.slice.call(document.querySelectorAll(".tab"));
-  tabEls.forEach(function (tab) {
-    tab.addEventListener("click", function () {
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
       if (!tab.classList.contains("is-active")) activateTab(tab.dataset.category);
     });
-    tab.addEventListener("keydown", function (e) {
-      var list = tabEls.filter(function (t) { return t.offsetParent !== null; });
-      var pos = list.indexOf(tab);
+    tab.addEventListener("keydown", (e) => {
+      const list = Array.from(document.querySelectorAll(".tab")).filter((t) => t.offsetParent !== null);
+      const pos = list.indexOf(tab);
       if (pos < 0) return;
-      var target = null;
+      let target = null;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") target = list[(pos + 1) % list.length];
       else if (e.key === "ArrowLeft" || e.key === "ArrowUp") target = list[(pos - 1 + list.length) % list.length];
       else if (e.key === "Home") target = list[0];
@@ -368,31 +173,29 @@
     });
   });
 
-  /* ---------- Filtro nutricional / alérgenos ---------- */
-  var chips = Array.prototype.slice.call(document.querySelectorAll(".diet__chips .chip"));
-  var allDishes = Array.prototype.slice.call(document.querySelectorAll(".dish"));
-  var dietReset = document.getElementById("dietReset");
+  // ---------- Filtros de alérgenos ----------
+  const chips = Array.from(document.querySelectorAll(".diet__chips .chip, .chips .chip"));
+  const allDishes = Array.from(document.querySelectorAll(".dish"));
+  const dietReset = document.getElementById("dietReset");
 
-  var FILTER_KEYS = { vegan: "vegan", gluten: "gluten", lactose: "lactose", keto: "keto" };
+  const FILTER_KEYS = { vegan: "vegan", gluten: "gluten", lactose: "lactose", keto: "keto" };
 
   function activeFilters() {
     return chips
-      .filter(function (chip) { return chip.classList.contains("is-active"); })
-      .map(function (chip) { return FILTER_KEYS[chip.dataset.filter]; });
+      .filter((chip) => chip.classList.contains("is-active"))
+      .map((chip) => FILTER_KEYS[chip.dataset.filter]);
   }
 
   function applyDietFilter() {
-    var filters = activeFilters();
-    allDishes.forEach(function (dish) {
-      var ok = filters.every(function (key) {
-        return dish.getAttribute("data-" + key) === "1";
-      });
+    const filters = activeFilters();
+    allDishes.forEach((dish) => {
+      const ok = filters.every((key) => dish.getAttribute(`data-${key}`) === "1");
       dish.classList.toggle("is-filtered", filters.length > 0 && !ok);
     });
   }
 
-  chips.forEach(function (chip) {
-    chip.addEventListener("click", function () {
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => {
       chip.classList.toggle("is-active");
       chip.setAttribute("aria-pressed", chip.classList.contains("is-active") ? "true" : "false");
       applyDietFilter();
@@ -400,8 +203,8 @@
   });
 
   if (dietReset) {
-    dietReset.addEventListener("click", function () {
-      chips.forEach(function (chip) {
+    dietReset.addEventListener("click", () => {
+      chips.forEach((chip) => {
         chip.classList.remove("is-active");
         chip.setAttribute("aria-pressed", "false");
       });
@@ -409,74 +212,260 @@
     });
   }
 
-  /* ---------- Modo lectura de alérgenos (ilumina aptos) ---------- */
-  var readToggle = document.getElementById("readToggle");
-  var menuSection = document.getElementById("menu");
-  var READ_KEYS = ["gluten", "vegan"];
+  // ---------- Modo lectura de alérgenos ----------
+  const readToggle = document.getElementById("readToggle");
+  const menuSection = document.getElementById("menu");
+  const READ_KEYS = ["gluten", "vegan"];
 
   function applyReadMode() {
     if (!readToggle || !menuSection) return;
-    var on = readToggle.classList.contains("is-active");
+    const on = readToggle.classList.contains("is-active");
     menuSection.classList.toggle("is-reading", on);
     readToggle.setAttribute("aria-pressed", on ? "true" : "false");
-    allDishes.forEach(function (dish) {
-      var apt = READ_KEYS.some(function (k) { return dish.getAttribute("data-" + k) === "1"; });
+    allDishes.forEach((dish) => {
+      const apt = READ_KEYS.some((k) => dish.getAttribute(`data-${k}`) === "1");
       dish.classList.toggle("is-apt", on && apt);
     });
   }
 
   if (readToggle) {
-    readToggle.addEventListener("click", function () {
+    readToggle.addEventListener("click", () => {
       readToggle.classList.toggle("is-active");
       applyReadMode();
     });
   }
 
-  /* ---------- Nota del chef (rota cada día) ---------- */
-  var chefNoteEl = document.getElementById("chefNote");
-  var chefNoteDate = document.getElementById("chefNoteDate");
-  var CHEF_NOTES = [
-    "Hoy el mercado nos trajo trucha fresca del páramo, disponible solo por hoy.",
-    "Llegó queso de cabra de un productor de Santander; lo servimos templado con miel de caña.",
-    "El fuego arrancó temprano: nuestro cordero a baja temperatura suele agotarse antes de las nueve.",
-    "Pan de masa madre recién salido del horno, con mantequilla ahumada de la casa.",
-    "Llegaron tomates heirloom de la huerta y la burrata se sirve con ellos solo esta noche.",
-    "Recomendación del chef: guarden un hueco para la tarta de chocolate amargo, la horneamos cada mañana.",
-    "Sorbo de temporada: sorbete de mango del Alto Magdalena, fresquísimo para cerrar la mesa."
-  ];
+  // ---------- Plano de mesas ----------
+  const seats = Array.from(document.querySelectorAll(".seat"));
+  const zoneRadios = document.querySelectorAll('input[name="zona"]');
+  const pickZone = document.getElementById("pickZone");
+  const pickTable = document.getElementById("pickTable");
+  const summaryZone = document.getElementById("summaryZone");
+  const summaryTable = document.getElementById("summaryTable");
+  const bkZona = document.getElementById("bkZona");
+  const bkMesa = document.getElementById("bkMesa");
+  const bkGuests = document.getElementById("bkGuests");
+  let selectedSeat = null;
 
-  function renderChefNote() {
-    if (!chefNoteEl) return;
-    var now = new Date();
-    var idx = now.getDay() % CHEF_NOTES.length;
-    chefNoteEl.classList.add("is-swapping");
-    window.setTimeout(function () {
-      chefNoteEl.textContent = CHEF_NOTES[idx];
-      chefNoteEl.classList.remove("is-swapping");
-    }, reduceMotion ? 0 : 260);
+  const ZONE_LABEL_MAP = {
+    "Terraza": "Terraza",
+    "Salón principal": "Salón Principal",
+    "Barra del Chef": "Barra del Chef"
+  };
 
-    if (chefNoteDate) {
-      var s = now.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
-      chefNoteDate.textContent = s.charAt(0).toUpperCase() + s.slice(1);
+  const ZONE_VALUE_MAP = {
+    "TERRAZA": "Terraza",
+    "SALÓN PRINCIPAL": "Salón principal",
+    "BARRA DEL CHEF": "Barra del Chef"
+  };
+
+  function zoneLabelFor(value) {
+    return ZONE_LABEL_MAP[value] || value;
+  }
+
+  function checkZone(value) {
+    const radio = Array.from(zoneRadios).find((r) => r.value === value);
+    if (radio) {
+      radio.checked = true;
+      radio.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
-  renderChefNote();
 
-  /* ---------- Galería + lightbox ---------- */
-  var galleryItems = Array.prototype.slice.call(document.querySelectorAll(".gallery__item"));
-  var lightbox = document.getElementById("lightbox");
-  var lightboxImg = document.getElementById("lightboxImg");
-  var lightboxCaption = document.getElementById("lightboxCaption");
-  var lightboxClose = document.getElementById("lightboxClose");
-  var lightboxPrev = document.getElementById("lightboxPrev");
-  var lightboxNext = document.getElementById("lightboxNext");
-  var lightboxIndex = 0;
-  var lightboxReturnFocus = null;
+  function updateMesaPick(zone, label, capacity) {
+    if (pickZone) pickZone.textContent = `Zona: ${zoneLabelFor(zone)}`;
+    if (pickTable) pickTable.textContent = `Mesa: ${label}`;
+    if (summaryZone) summaryZone.textContent = `Zona: ${zoneLabelFor(zone)}`;
+    if (summaryTable) summaryTable.textContent = `Mesa: ${label}`;
+    if (bkZona) bkZona.value = zone;
+    if (bkMesa) bkMesa.value = label;
+    if (bkGuests && capacity) bkGuests.value = capacity;
+  }
+
+  function selectSeat(seat) {
+    seats.forEach((s) => s.classList.remove("is-selected"));
+    seat.classList.add("is-selected");
+    selectedSeat = seat;
+
+    const zone = seat.getAttribute("data-zone");
+    const label = seat.getAttribute("data-label") || "—";
+    const capacity = seat.getAttribute("data-capacity");
+    checkZone(zone);
+    updateMesaPick(zone, label, capacity);
+  }
+
+  function clearSeat() {
+    if (selectedSeat) selectedSeat.classList.remove("is-selected");
+    selectedSeat = null;
+    if (pickTable) pickTable.textContent = "Mesa: —";
+    if (summaryTable) summaryTable.textContent = "Mesa: —";
+    if (bkMesa) bkMesa.value = "";
+  }
+
+  seats.forEach((seat) => {
+    const zoneGroup = seat.parentNode;
+    const labelEl = zoneGroup.querySelector(".zone__label");
+    const zoneName = labelEl ? labelEl.textContent.trim() : "";
+    const within = Array.from(zoneGroup.querySelectorAll(".seat")).indexOf(seat) + 1;
+    const prefix = { "TERRAZA": "Mesa", "SALÓN PRINCIPAL": "Mesa", "BARRA DEL CHEF": "Taburete" }[zoneName] || "Mesa";
+    seat.setAttribute("data-label", `${prefix} ${within}`);
+    seat.setAttribute("data-zone", ZONE_VALUE_MAP[zoneName] || zoneName);
+
+    seat.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (seat.classList.contains("seat--busy")) return;
+      selectSeat(seat);
+    });
+  });
+
+  document.querySelectorAll(".zone").forEach((zone) => {
+    zone.addEventListener("click", () => {
+      const labelEl = zone.querySelector(".zone__label");
+      const name = labelEl ? labelEl.textContent.trim() : "";
+      const value = ZONE_VALUE_MAP[name];
+      if (!value) return;
+      clearSeat();
+      checkZone(value);
+      updateMesaPick(value, "—", "");
+    });
+  });
+
+  if (bkGuests) {
+    bkGuests.addEventListener("change", () => {
+      if (selectedSeat) clearSeat();
+    });
+  }
+
+  // ---------- Formulario de reservas ----------
+  const bookingForm = document.getElementById("bookingForm");
+  const bookingSuccess = document.getElementById("bookingSuccess");
+  const resCodeEl = document.getElementById("resCode");
+  const resPayEl = document.getElementById("resPay");
+  const resOccEl = document.getElementById("resOcc");
+  const bkOccasion = document.getElementById("bkOccasion");
+
+  const inputs = {
+    bkDate: document.getElementById("bkDate"),
+    bkTime: document.getElementById("bkTime"),
+    bkGuests: document.getElementById("bkGuests"),
+    bkName: document.getElementById("bkName"),
+    bkPhone: document.getElementById("bkPhone"),
+    bkEmail: document.getElementById("bkEmail")
+  };
+
+  function todayISO() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+
+  function fieldError(el, elId, message) {
+    const small = document.querySelector(`.field__error[data-for="${elId}"]`);
+    if (small) small.textContent = message;
+    if (el) el.classList.toggle("has-error", !!message);
+  }
+
+  function validateField(key) {
+    const el = inputs[key];
+    let message = "";
+
+    if (key === "bkDate") {
+      if (!inputs.bkDate.value) message = "Selecciona una fecha.";
+      else if (inputs.bkDate.value < todayISO()) message = "La fecha no puede estar en el pasado.";
+    } else if (key === "bkTime") {
+      if (!inputs.bkTime.value) message = "Elige una hora.";
+    } else if (key === "bkGuests") {
+      if (!inputs.bkGuests.value) message = "Elige el número de personas.";
+    } else if (key === "bkName") {
+      if (inputs.bkName.value.trim().length < 2) message = "Escribe tu nombre completo.";
+    } else if (key === "bkPhone") {
+      const v = inputs.bkPhone.value.trim();
+      if (v && !/^[+0-9 ()-]{6,18}$/.test(v)) message = "Teléfono no válido.";
+    } else if (key === "bkEmail") {
+      const v = inputs.bkEmail.value.trim();
+      if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) message = "Correo no válido.";
+    } else if (key === "zona") {
+      const checked = Array.from(zoneRadios).some((r) => r.checked);
+      if (!checked) message = "Elige una zona o mesa en el plano.";
+    } else if (key === "pago") {
+      const payRadios = document.querySelectorAll('input[name="pago"]');
+      const payChecked = Array.from(payRadios).some((r) => r.checked);
+      if (!payChecked) message = "Elige un método de pago.";
+    }
+
+    fieldError(el, key, message);
+    return !message;
+  }
+
+  if (bookingForm) {
+    Object.keys(inputs).forEach((key) => {
+      const el = inputs[key];
+      ["input", "change", "blur"].forEach((eventName) => {
+        el.addEventListener(eventName, () => validateField(key));
+      });
+    });
+
+    zoneRadios.forEach((radio) => {
+      radio.addEventListener("change", () => validateField("zona"));
+    });
+
+    document.querySelectorAll('input[name="pago"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        document.querySelectorAll(".pay-option").forEach((label) => label.classList.remove("is-selected"));
+        if (radio.checked) {
+          const label = radio.closest(".pay-option");
+          if (label) label.classList.add("is-selected");
+        }
+        validateField("pago");
+      });
+    });
+
+    bookingForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const keys = ["bkDate", "bkTime", "bkGuests", "bkName", "bkPhone", "bkEmail", "zona", "pago"];
+      let firstInvalid = null;
+      keys.forEach((key) => {
+        if (!validateField(key) && !firstInvalid) firstInvalid = key;
+      });
+      if (firstInvalid) {
+        const focusEl = inputs[firstInvalid];
+        if (focusEl && focusEl.focus) focusEl.focus();
+        return;
+      }
+
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "FA-";
+      for (let i = 0; i < 4; i++) {
+        code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+      }
+      if (resCodeEl) resCodeEl.textContent = code;
+
+      const payRadios = document.querySelectorAll('input[name="pago"]');
+      let payChosen = "";
+      payRadios.forEach((r) => { if (r.checked) payChosen = r.value; });
+      if (resPayEl) resPayEl.textContent = payChosen;
+      if (resOccEl) resOccEl.textContent = (bkOccasion && bkOccasion.value) ? bkOccasion.value : "Sin ocasión especial";
+
+      bookingForm.hidden = true;
+      bookingSuccess.hidden = false;
+      bookingSuccess.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    });
+  }
+
+  // ---------- Galería + Lightbox ----------
+  const galleryItems = Array.from(document.querySelectorAll(".gallery__item"));
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
+  const lightboxCaption = document.getElementById("lightboxCaption");
+  const lightboxClose = document.getElementById("lightboxClose");
+  const lightboxPrev = document.getElementById("lightboxPrev");
+  const lightboxNext = document.getElementById("lightboxNext");
+  let lightboxIndex = 0;
+  let lightboxReturnFocus = null;
 
   if (lightbox && galleryItems.length) {
     function renderLightbox() {
-      var item = galleryItems[lightboxIndex];
-      var img = item.querySelector("img");
+      const item = galleryItems[lightboxIndex];
+      const img = item.querySelector("img");
       lightboxImg.src = img.src;
       lightboxImg.alt = img.alt;
       lightboxCaption.textContent = item.getAttribute("data-caption") || "";
@@ -488,7 +477,7 @@
       renderLightbox();
       lightbox.hidden = false;
       document.body.style.overflow = "hidden";
-      window.requestAnimationFrame(function () {
+      requestAnimationFrame(() => {
         lightbox.classList.add("is-open");
         if (lightboxClose) lightboxClose.focus();
       });
@@ -497,7 +486,7 @@
     function closeLightbox() {
       lightbox.classList.remove("is-open");
       document.body.style.overflow = "";
-      window.setTimeout(function () {
+      setTimeout(() => {
         if (!lightbox.classList.contains("is-open")) lightbox.hidden = true;
       }, 380);
       if (lightboxReturnFocus && lightboxReturnFocus.focus) {
@@ -511,37 +500,36 @@
       renderLightbox();
     }
 
-    galleryItems.forEach(function (item, index) {
+    galleryItems.forEach((item, index) => {
       item.tabIndex = 0;
       item.setAttribute("role", "button");
-      var caption = item.getAttribute("data-caption");
-      if (caption) item.setAttribute("aria-label", "Ampliar imagen: " + caption);
-      item.addEventListener("click", function () { openLightbox(index); });
-      item.addEventListener("keydown", function (e) {
+      const caption = item.getAttribute("data-caption");
+      if (caption) item.setAttribute("aria-label", `Ampliar imagen: ${caption}`);
+      item.addEventListener("click", () => openLightbox(index));
+      item.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           openLightbox(index);
         }
       });
     });
+
     if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
-    if (lightboxPrev) lightboxPrev.addEventListener("click", function () { step(-1); });
-    if (lightboxNext) lightboxNext.addEventListener("click", function () { step(1); });
-    lightbox.addEventListener("click", function (e) {
+    if (lightboxPrev) lightboxPrev.addEventListener("click", () => step(-1));
+    if (lightboxNext) lightboxNext.addEventListener("click", () => step(1));
+    lightbox.addEventListener("click", (e) => {
       if (e.target === lightbox) closeLightbox();
     });
-    document.addEventListener("keydown", function (e) {
+    document.addEventListener("keydown", (e) => {
       if (!lightbox.classList.contains("is-open")) return;
       if (e.key === "Escape") closeLightbox();
       if (e.key === "ArrowLeft") step(-1);
       if (e.key === "ArrowRight") step(1);
       if (e.key === "Tab") {
-        var focusables = [lightboxClose, lightboxPrev, lightboxNext].filter(function (el) {
-          return el && el.offsetParent !== null;
-        });
+        const focusables = [lightboxClose, lightboxPrev, lightboxNext].filter((el) => el && el.offsetParent !== null);
         if (!focusables.length) return;
-        var first = focusables[0];
-        var last = focusables[focusables.length - 1];
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
           last.focus();
@@ -553,296 +541,103 @@
     });
   }
 
-  /* ---------- Mapa de mesas → reserva ---------- */
-  var seats = Array.prototype.slice.call(document.querySelectorAll(".seat"));
-  var zoneRadios = document.querySelectorAll('input[name="zona"]');
-  var payRadios = document.querySelectorAll('input[name="pago"]');
-  var pickZone = document.getElementById("pickZone");
-  var pickTable = document.getElementById("pickTable");
-  var bkGuests = document.getElementById("bkGuests");
-  var selectedSeat = null;
+  // ---------- Cursor personalizado ----------
+  const cursor = document.getElementById("cursor");
+  const cursorLabel = document.getElementById("cursorLabel");
+  let cursorPos = { x: -100, y: -100 };
+  let cursorTarget = { x: -100, y: -100 };
+  let cursorRaf = null;
 
-  function zoneLabelFor(value) {
-    var map = { "Terraza": "Terraza", "Salón principal": "Salón Principal", "Zona VIP": "Zona VIP", "Barra": "Barra" };
-    return map[value] || value;
-  }
+  if (cursor && hasFinePointer && !reduceMotion) {
+    document.addEventListener("mousemove", (e) => {
+      cursorTarget.x = e.clientX;
+      cursorTarget.y = e.clientY;
+      cursor.classList.add("is-visible");
+      if (cursorRaf === null) cursorLoop();
+    });
+    document.addEventListener("mouseleave", () => {
+      cursor.classList.remove("is-visible");
+    });
+    document.addEventListener(
+      "mouseover",
+      (e) => {
+        const explore = e.target.closest(".gallery__item");
+        const interactive = e.target.closest("a, button, .tab, .chip, .seat, input, select, .occasion-chip, .read-toggle, .pay-option");
+        cursor.classList.toggle("is-explore", !!explore);
+        cursor.classList.toggle("is-link", !!interactive && !explore);
+        if (explore && cursorLabel) cursorLabel.textContent = "Explorar";
+        else if (interactive && cursorLabel) cursorLabel.textContent = "Ver";
+        else if (cursorLabel) cursorLabel.textContent = "Ver";
+      },
+      { passive: true }
+    );
 
-  function checkZone(value) {
-    var radio = Array.prototype.slice.call(zoneRadios).filter(function (r) { return r.value === value; })[0];
-    if (radio) {
-      radio.checked = true;
-      radio.dispatchEvent(new Event("change", { bubbles: true }));
+    function cursorLoop() {
+      cursorPos.x += (cursorTarget.x - cursorPos.x) * 0.22;
+      cursorPos.y += (cursorTarget.y - cursorPos.y) * 0.22;
+      cursor.style.transform = `translate3d(${cursorPos.x}px, ${cursorPos.y}px, 0) translate(-50%, -50%)`;
+      cursorRaf = requestAnimationFrame(cursorLoop);
     }
   }
 
-  function selectSeat(seat) {
-    seats.forEach(function (s) { s.classList.remove("is-selected"); });
-    seat.classList.add("is-selected");
-    selectedSeat = seat;
-    checkZone(seat.getAttribute("data-zone"));
-    pickZone.textContent = "Zona: " + zoneLabelFor(seat.getAttribute("data-zone"));
-    pickTable.textContent = "Mesa: " + seat.getAttribute("data-label");
-    bkGuests.value = seat.getAttribute("data-guests");
-  }
+  // ---------- Scroll reveal ----------
+  const revealEls = Array.from(document.querySelectorAll(".reveal"));
 
-  function clearSeat() {
-    if (selectedSeat) selectedSeat.classList.remove("is-selected");
-    selectedSeat = null;
-    pickTable.textContent = "Mesa: —";
-  }
-
-  seats.forEach(function (seat) {
-    var zoneGroup = seat.parentNode;
-    var label = zoneGroup.querySelector(".floor__zone-label");
-    var zoneName = label ? label.textContent.trim() : "";
-    var within =
-      Array.prototype.indexOf.call(zoneGroup.querySelectorAll(".seat"), seat) + 1;
-    seat.setAttribute("data-label", zoneFromName(zoneName) + " " + within);
-    seat.addEventListener("click", function (e) {
-      e.stopPropagation();
-      selectSeat(seat);
-    });
-  });
-
-  function zoneFromName(name) {
-    var names = { "TERRAZA": "Mesa", "SALÓN PRINCIPAL": "Mesa", "ZONA VIP": "Mesa VIP", "BARRA": "Taburete" };
-    return names[name] || "Mesa";
-  }
-
-  document.querySelectorAll(".floor__zone").forEach(function (zone) {
-    zone.addEventListener("click", function () {
-      var label = zone.querySelector(".floor__zone-label");
-      var name = label ? label.textContent.trim() : "";
-      var value = { "TERRAZA": "Terraza", "SALÓN PRINCIPAL": "Salón principal", "ZONA VIP": "Zona VIP", "BARRA": "Barra" }[name];
-      if (!value) return;
-      clearSeat();
-      checkZone(value);
-      pickZone.textContent = "Zona: " + zoneLabelFor(value);
-    });
-  });
-
-  if (bkGuests) {
-    bkGuests.addEventListener("change", function () {
-      if (selectedSeat) clearSeat();
-    });
-  }
-
-  /* ---------- Reservas: validación ---------- */
-  var bookingForm = document.getElementById("bookingForm");
-  var bookingSuccess = document.getElementById("bookingSuccess");
-  var resCodeEl = document.getElementById("resCode");
-  var resPayEl = document.getElementById("resPay");
-  var resOccEl = document.getElementById("resOcc");
-  var bkOccasion = document.getElementById("bkOccasion");
-  var occChips = Array.prototype.slice.call(document.querySelectorAll(".occasion-chip"));
-
-  occChips.forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      var wasActive = chip.classList.contains("is-active");
-      occChips.forEach(function (c) { c.classList.remove("is-active"); });
-      if (wasActive) {
-        if (bkOccasion) bkOccasion.value = "";
-      } else {
-        chip.classList.add("is-active");
-        if (bkOccasion) bkOccasion.value = chip.getAttribute("data-occasion") || "";
-      }
-    });
-  });
-
-  function todayISO() {
-    var d = new Date();
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0, 10);
-  }
-
-  var inputs = {
-    bkDate: document.getElementById("bkDate"),
-    bkTime: document.getElementById("bkTime"),
-    bkGuests: document.getElementById("bkGuests"),
-    bkName: document.getElementById("bkName"),
-    bkPhone: document.getElementById("bkPhone")
-  };
-
-  function fieldError(el, elId, message) {
-    var small = document.querySelector('.field__error[data-for="' + elId + '"]');
-    if (small) small.textContent = message;
-    if (el) el.classList.toggle("has-error", !!message);
-  }
-
-  function validateField(key) {
-    var elId = key === "zona" ? "zona" : key;
-    var el = inputs[key];
-    var message = "";
-    if (key === "bkDate") {
-      if (!inputs.bkDate.value) message = "Selecciona una fecha.";
-      else if (inputs.bkDate.value < todayISO()) message = "La fecha no puede estar en el pasado.";
-    } else if (key === "bkTime") {
-      if (!inputs.bkTime.value) message = "Elige una hora.";
-    } else if (key === "bkGuests") {
-      if (!inputs.bkGuests.value) message = "Elige una mesa o los comensales.";
-    } else if (key === "bkName") {
-      if (inputs.bkName.value.trim().length < 2) message = "Escribe tu nombre.";
-    } else if (key === "bkPhone") {
-      var v = inputs.bkPhone.value.trim();
-      if (v && !/^[+0-9 ()-]{6,18}$/.test(v)) message = "Teléfono no válido.";
-    } else if (key === "zona") {
-      var checked = Array.prototype.some.call(zoneRadios, function (r) { return r.checked; });
-      if (!checked) message = "Elige una zona o mesa en el plano.";
-    } else if (key === "pago") {
-      var payChecked = Array.prototype.some.call(payRadios, function (r) { return r.checked; });
-      if (!payChecked) message = "Elige un método de pago.";
-    }
-    fieldError(el, elId, message);
-    return !message;
-  }
-
-  if (bookingForm) {
-    Object.keys(inputs).forEach(function (key) {
-      var el = inputs[key];
-      ["input", "change", "blur"].forEach(function (eventName) {
-        el.addEventListener(eventName, function () { validateField(key); });
-      });
-    });
-    zoneRadios.forEach(function (radio) {
-      radio.addEventListener("change", function () { validateField("zona"); });
-    });
-
-    payRadios.forEach(function (radio) {
-      radio.addEventListener("change", function () {
-        document.querySelectorAll(".pay-option").forEach(function (label) {
-          label.classList.remove("is-selected");
-        });
-        if (radio.checked) {
-          var label = radio.closest(".pay-option");
-          if (label) label.classList.add("is-selected");
-        }
-        validateField("pago");
-      });
-    });
-
-    bookingForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var keys = ["bkDate", "bkTime", "bkGuests", "zona", "pago", "bkName", "bkPhone"];
-      var firstInvalid = null;
-      keys.forEach(function (key) {
-        if (!validateField(key) && !firstInvalid) firstInvalid = key;
-      });
-      if (firstInvalid) {
-        var focusEl = inputs[firstInvalid];
-        if (focusEl && focusEl.focus) focusEl.focus();
-        return;
-      }
-
-      var alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      var code = "FA-";
-      for (var i = 0; i < 4; i++) {
-        code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
-      }
-      resCodeEl.textContent = code;
-      var payChosen = "";
-      payRadios.forEach(function (r) { if (r.checked) payChosen = r.value; });
-      if (resPayEl) resPayEl.textContent = payChosen;
-      if (resOccEl) resOccEl.textContent = (bkOccasion && bkOccasion.value) ? bkOccasion.value : "Sin ocasión especial";
-      bookingForm.hidden = true;
-      bookingSuccess.hidden = false;
-      bookingSuccess.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-    });
-  }
-
-  /* ---------- Progreso de scroll ---------- */
-  var progressBar = document.getElementById("scrollProgress");
-  var sectionIds = ["inicio", "historia", "cosecha", "menu", "galeria", "reservas", "contacto"];
-  var spySections = sectionIds.map(function (id) {
-    return document.getElementById(id);
-  });
-  var navLinks = Array.prototype.slice.call(document.querySelectorAll(".nav__link"));
-
-  function onScrollUI() {
-    if (progressBar) {
-      var max = document.documentElement.scrollHeight - window.innerHeight;
-      var pct = max > 0 ? window.scrollY / max : 0;
-      progressBar.style.transform = "scaleX(" + pct + ")";
-    }
-    var pos = window.scrollY + window.innerHeight * 0.32;
-    var current = sectionIds[0];
-    spySections.forEach(function (sec, i) {
-      if (sec && sec.offsetTop <= pos) current = sectionIds[i];
-    });
-    navLinks.forEach(function (link) {
-      var on = link.getAttribute("href") === "#" + current;
-      link.classList.toggle("is-current", on);
-    });
-  }
-
-  if (progressBar || navLinks.length) {
-    window.addEventListener("scroll", onScrollUI, { passive: true });
-    window.addEventListener("resize", onScrollUI, { passive: true });
-    onScrollUI();
-  }
-
-  /* ---------- Contadores animados ---------- */
-  function animateStat(el) {
-    var text = el.textContent;
-    var match = text.match(/^([0-9.,]+)(.*)$/);
-    if (!match) return;
-    var target = parseFloat(match[1].replace(/\./g, "").replace(/,/g, "."));
-    var suffix = match[2];
-    var decimals = (match[1].split(/[.,]/)[1] || "").length;
-    var duration = reduceMotion ? 0 : 1200;
-    var start = null;
-
-    function frame(ts) {
-      if (start === null) start = ts;
-      var t = duration ? Math.min(1, (ts - start) / duration) : 1;
-      var eased = 1 - Math.pow(1 - t, 3);
-      var val = target * eased;
-      var out = decimals ? val.toFixed(decimals) : Math.round(val).toString();
-      var int = out.split(".")[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-      var dec = decimals ? "," + out.split(".")[1] : "";
-      el.textContent = int + dec + suffix;
-      if (t < 1) window.requestAnimationFrame(frame);
-    }
-    window.requestAnimationFrame(frame);
-  }
-
-  if (!reduceMotion && "IntersectionObserver" in window) {
-    var statObserver = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
+  if (reduceMotion || !("IntersectionObserver" in window)) {
+    revealEls.forEach((el) => el.classList.add("is-visible"));
+  } else {
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            animateStat(entry.target);
-            statObserver.unobserve(entry.target);
+            entry.target.classList.add("is-visible");
+            revealObserver.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.6 }
+      { threshold: 0.14, rootMargin: "0px 0px -60px 0px" }
     );
-    document.querySelectorAll(".stat strong").forEach(function (s) {
-      statObserver.observe(s);
+    revealEls.forEach((el) => revealObserver.observe(el));
+  }
+
+  // ---------- GSAP ScrollTrigger ----------
+  if (window.gsap && window.ScrollTrigger && !reduceMotion) {
+    window.gsap.registerPlugin(window.ScrollTrigger);
+    gsap.utils.toArray(".reveal").forEach((el) => {
+      gsap.fromTo(
+        el,
+        { y: 22, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          ease: "power2.out",
+          scrollTrigger: { trigger: el, start: "top 88%", once: true }
+        }
+      );
+    });
+
+    const clipEls = Array.from(document.querySelectorAll("[data-clip]"));
+    clipEls.forEach((el) => {
+      gsap.fromTo(
+        el,
+        { clipPath: "inset(0 100% 0 0)" },
+        {
+          clipPath: "inset(0 0 0 0)",
+          duration: 0.8,
+          ease: "power2.out",
+          scrollTrigger: { trigger: el, start: "top 86%", once: true }
+        }
+      );
     });
   }
 
-  /* ---------- Botones magnéticos ---------- */
-  if (hasFinePointer && !reduceMotion) {
-    document.querySelectorAll(".btn--lg, .btn--sm").forEach(function (btn) {
-      btn.classList.add("is-magnetic");
-      btn.addEventListener("mousemove", function (e) {
-        var r = btn.getBoundingClientRect();
-        var x = (e.clientX - r.left - r.width / 2) * 0.18;
-        var y = (e.clientY - r.top - r.height / 2) * 0.28;
-        btn.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px)";
-      });
-      btn.addEventListener("mouseleave", function () {
-        btn.style.transform = "";
-      });
-    });
-  }
+  // ---------- Sonido ambiente (Web Audio, sin autoplay) ----------
+  const audioToggle = document.getElementById("soundToggle");
+  const soundLabel = document.getElementById("soundLabel");
+  let audioPlayer = null;
 
-  /* ---------- Ambiente sonoro (Web Audio) ---------- */
-  var audioToggle = document.getElementById("audioToggle");
-  var audioPlayer = null;
-
-  var CHORDS = [
+  const CHORDS = [
     [110, 196, 261.63, 329.63],
     [130.81, 196, 261.63, 349.23],
     [164.81, 246.94, 329.63, 392],
@@ -851,7 +646,7 @@
 
   function startAmbient() {
     if (!audioPlayer) {
-      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       audioPlayer = {
         ctx: new AudioCtx(),
@@ -863,37 +658,37 @@
       audioPlayer.master.gain.value = 0;
       audioPlayer.master.connect(audioPlayer.ctx.destination);
 
-      var len = audioPlayer.ctx.sampleRate * 2;
-      var buffer = audioPlayer.ctx.createBuffer(1, len, audioPlayer.ctx.sampleRate);
-      var channel = buffer.getChannelData(0);
-      for (var i = 0; i < len; i++) channel[i] = Math.random() * 2 - 1;
-      var noiseSrc = audioPlayer.ctx.createBufferSource();
+      const len = audioPlayer.ctx.sampleRate * 2;
+      const buffer = audioPlayer.ctx.createBuffer(1, len, audioPlayer.ctx.sampleRate);
+      const channel = buffer.getChannelData(0);
+      for (let i = 0; i < len; i++) channel[i] = Math.random() * 2 - 1;
+      const noiseSrc = audioPlayer.ctx.createBufferSource();
       noiseSrc.buffer = buffer;
       noiseSrc.loop = true;
-      var noiseFilter = audioPlayer.ctx.createBiquadFilter();
+      const noiseFilter = audioPlayer.ctx.createBiquadFilter();
       noiseFilter.type = "lowpass";
       noiseFilter.frequency.value = 700;
-      var noiseGain = audioPlayer.ctx.createGain();
+      const noiseGain = audioPlayer.ctx.createGain();
       noiseGain.gain.value = 0.006;
       noiseSrc.connect(noiseFilter).connect(noiseGain).connect(audioPlayer.master);
       noiseSrc.start();
       audioPlayer.noise = noiseSrc;
     }
 
-    var ctx = audioPlayer.ctx;
+    const ctx = audioPlayer.ctx;
     if (ctx.state === "suspended") ctx.resume();
 
-    var chordIdx = 0;
+    let chordIdx = 0;
 
     function playChord() {
-      var freqs = CHORDS[chordIdx % CHORDS.length];
+      const freqs = CHORDS[chordIdx % CHORDS.length];
       chordIdx++;
-      freqs.forEach(function (freq) {
-        var osc = ctx.createOscillator();
+      freqs.forEach((freq) => {
+        const osc = ctx.createOscillator();
         osc.type = "sine";
         osc.frequency.value = freq;
-        var gain = ctx.createGain();
-        var now = ctx.currentTime;
+        const gain = ctx.createGain();
+        const now = ctx.currentTime;
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.exponentialRampToValueAtTime(0.014, now + 1.2);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 5.2);
@@ -905,40 +700,55 @@
     }
 
     playChord();
-    audioPlayer.chordTimer = window.setInterval(playChord, 5200);
+    audioPlayer.chordTimer = setInterval(playChord, 5200);
     audioPlayer.master.gain.setTargetAtTime(0.06, ctx.currentTime, 0.6);
+
+    audioToggle.setAttribute("aria-pressed", "true");
+    audioToggle.setAttribute("aria-label", "Silenciar sonido ambiente");
+    if (soundLabel) soundLabel.textContent = "Sonido: on";
   }
 
   function stopAmbient() {
     if (!audioPlayer) return;
-    audioPlayer.activeOscs.forEach(function (osc) {
-      try { osc.stop(); } catch (e) { /* ya detenido */ }
+    audioPlayer.activeOscs.forEach((osc) => {
+      try { osc.stop(); } catch (e) {}
     });
     audioPlayer.activeOscs = [];
-    window.clearInterval(audioPlayer.chordTimer);
+    clearInterval(audioPlayer.chordTimer);
     if (audioPlayer.noise) {
-      try { audioPlayer.noise.stop(); } catch (e) { /* ya detenido */ }
+      try { audioPlayer.noise.stop(); } catch (e) {}
     }
     audioPlayer.master.gain.setTargetAtTime(0.0001, audioPlayer.ctx.currentTime, 0.4);
-    var ctx = audioPlayer.ctx;
-    window.setTimeout(function () {
+    const ctx = audioPlayer.ctx;
+    setTimeout(() => {
       if (ctx.state === "running") ctx.suspend();
     }, 700);
     audioPlayer = null;
+
+    audioToggle.setAttribute("aria-pressed", "false");
+    audioToggle.setAttribute("aria-label", "Activar sonido ambiente");
+    if (soundLabel) soundLabel.textContent = "Sonido: off";
   }
 
   if (audioToggle) {
-    audioToggle.addEventListener("click", function () {
-      var isPlaying = audioToggle.getAttribute("aria-pressed") === "true";
-      if (isPlaying) {
-        stopAmbient();
-        audioToggle.setAttribute("aria-pressed", "false");
-        audioToggle.setAttribute("aria-label", "Reproducir ambiente sonoro");
-      } else {
-        startAmbient();
-        audioToggle.setAttribute("aria-pressed", "true");
-        audioToggle.setAttribute("aria-label", "Silenciar ambiente sonoro");
-      }
+    audioToggle.addEventListener("click", () => {
+      const isPlaying = audioToggle.getAttribute("aria-pressed") === "true";
+      if (isPlaying) stopAmbient();
+      else startAmbient();
     });
   }
+
+  // ---------- Interacción navbar links suaves ----------
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener("click", (e) => {
+      const href = anchor.getAttribute("href");
+      if (href && href.length > 1) {
+        const target = document.querySelector(href);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    });
+  });
 })();
