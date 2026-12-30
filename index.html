@@ -7,70 +7,146 @@
   <meta name="description" content="Cocina de autor en Bucaramanga. Brasa, producto de Santander y reserva de mesa en Cabecera del Llano." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <a href="#reservas" class="skip-link">Saltar al formulario de reservas</a>
 
+  <!-- Progreso de lectura (1px superior) -->
+  <div class="read-progress" id="readProgress" aria-hidden="true"></div>
+
+  <!-- Header inteligente -->
   <header class="header" id="header">
-    <div class="header__inner container">
+    <div class="container header__inner">
       <a href="#" class="logo">
         <span class="logo__mark">FA</span>
         <span class="logo__text">Fogón <em>Artesano</em></span>
       </a>
 
-      <nav class="nav" id="nav" aria-label="Principal">
-        <ul class="nav__list">
-          <li><a href="#inicio" class="nav__link">Inicio</a></li>
-          <li><a href="#menu" class="nav__link">Menú</a></li>
-          <li><a href="#mesas" class="nav__link">Mesas</a></li>
-          <li><a href="#reservas" class="nav__link">Reservas</a></li>
-          <li><a href="#contacto" class="nav__link">Contacto</a></li>
-        </ul>
-      </nav>
-
-      <div class="header__controls">
+      <div class="header__center">
         <button class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Cambiar a modo día">
-          <span class="theme-toggle__track">
-            <span class="theme-toggle__thumb" aria-hidden="true"></span>
-          </span>
           <span class="theme-toggle__label" id="themeLabel">Día</span>
         </button>
+
+        <div class="status-live" id="statusLive" aria-live="polite">
+          <span class="status__dot" aria-hidden="true"></span>
+          <span class="status__text" id="statusText">Consultando horario…</span>
+        </div>
+
         <button class="sound-toggle" id="soundToggle" aria-pressed="false" aria-label="Activar sonido ambiente">
-          <span class="sound-toggle__label" id="soundLabel">Sonido: off</span>
-        </button>
-        <a href="#reservas" class="btn btn--gold">Reservar mesa</a>
-        <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav">
-          <span></span><span></span><span></span>
+          <span class="sound__label" id="soundLabel">Sonido: off</span>
         </button>
       </div>
+
+      <a href="#reservas" class="btn btn--gold btn--sm">Reservar mesa</a>
+
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-menu">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </header>
 
+  <nav class="nav" id="nav-menu" aria-label="Principal">
+    <ul class="nav__list">
+      <li><a href="#inicio" class="nav__link">Inicio</a></li>
+      <li><a href="#historia" class="nav__link">Historia</a></li>
+      <li><a href="#menu" class="nav__link">Menú</a></li>
+      <li><a href="#mesas" class="nav__link">Mesas</a></li>
+      <li><a href="#reservas" class="nav__link">Reservas</a></li>
+      <li><a href="#galeria" class="nav__link">Galería</a></li>
+      <li><a href="#contacto" class="nav__link">Contacto</a></li>
+    </ul>
+  </nav>
+
   <main>
+    <!-- Hero editorial -->
     <section class="hero" id="inicio" aria-label="Inicio">
-      <div class="hero__media">
-        <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=1600" alt="Salón del restaurante con luz natural" class="hero__img" />
+      <div class="hero__media" data-clip>
+        <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&q=80&w=1600"
+             alt="Salón de Fogón Artesano con luz natural"
+             class="hero__img" loading="eager" />
         <div class="hero__overlay"></div>
       </div>
       <div class="container hero__content">
-        <p class="hero__eyebrow" id="heroEyebrow">Fogón Artesano · Cocina de autor · Bucaramanga</p>
-        <h1 class="hero__title">Cocina de brasa<br /><em>y producto de Santander</em></h1>
-        <p class="hero__sub" id="heroSub">Trucha de Berlín, cacao de San Vicente, café de Rionegro y yuca braseada. Servicio solo por reserva.</p>
-        <a href="#reservas" class="btn btn--gold btn--lg">Reservar mesa</a>
+        <p class="hero__eyebrow reveal" id="heroEyebrow">Fogón Artesano · Cocina de autor · Bucaramanga</p>
+        <h1 class="hero__title reveal">Cocina de brasa<br /><em>y producto de Santander</em></h1>
+        <p class="hero__sub reveal" id="heroSub">Trucha de Berlín, cacao de San Vicente, café de Rionegro y yuca braseada. Servicio solo por reserva.</p>
+        <a href="#reservas" class="btn btn--gold btn--lg reveal">Reservar mesa</a>
       </div>
     </section>
 
-    <section class="section" id="menu" aria-label="Menú">
+    <!-- Historia / Concepto -->
+    <section class="section concept" id="historia" aria-label="Historia">
       <div class="container">
-        <div class="section__head">
-          <span class="eyebrow">La carta</span>
-          <h2 class="section__title">Menú <em>de temporada</em></h2>
+        <div class="spread">
+          <div class="spread__media">
+            <div class="spread__frame parallax" data-speed="0.05" data-clip>
+              <img src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&q=80&w=900"
+                   alt="Chef emplatando un plato de autor"
+                   class="spread__img" loading="lazy" />
+            </div>
+            <span class="spread__caption">Servicio de autor · Cabecera del Llano, Bucaramanga</span>
+          </div>
+
+          <div class="spread__body reveal">
+            <span class="eyebrow">Nuestra Historia</span>
+            <h2 class="spread__title">Del fogón<br />a la mesa, <em>con vocación de eternidad.</em></h2>
+            <p class="spread__note">«Cocinamos como si cada velada fuera la última: sin prisa, con fuego real y producto que huele a mercado.»</p>
+            <p class="spread__lead">
+              Empezamos con una pequeña cocina y una idea: que cada plato cuente algo.
+              Hoy seguimos eligiendo la materia prima cada semana, elaborando a fuego lento
+              y sirviendo con la calma que merece una buena mesa.
+            </p>
+            <ul class="concept__list">
+              <li>Materia prima de productores locales</li>
+              <li>Cocina de fuego y técnicas clásicas</li>
+              <li>Carta que cambia con la temporada</li>
+            </ul>
+            <div class="spread__stats">
+              <div class="stat"><strong>12</strong><span>años de oficio</span></div>
+              <div class="stat"><strong>40+</strong><span>recetas de temporada</span></div>
+              <div class="stat"><strong>4.9</strong><span>valoración media</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Plato estrella -->
+    <section class="section feature" id="feature" aria-label="Plato estrella">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="eyebrow">La Pieza Estrella</span>
+          <h2 class="section__title">El plato que <em>define la casa</em></h2>
+        </div>
+
+        <div class="feature__inner">
+          <div class="feature__text reveal">
+            <span class="tag tag--chef">Chef</span>
+            <h3>Solomillo a la Brasa</h3>
+            <p>Solomillo madurado, chimichurri de hierbas, verduras asadas y demiglace al vino tinto.</p>
+            <strong class="feature__price">$153.000</strong>
+          </div>
+
+          <div class="feature__stage reveal" data-clip>
+            <img src="https://images.unsplash.com/photo-1728034782567-ca8da7f2d507?auto=format&fit=crop&q=80&w=900"
+                 alt="Solomillo a la brasa con verduras asadas"
+                 class="feature__fallback" loading="lazy" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menú interactivo -->
+    <section class="section menu" id="menu" aria-label="Menú">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="eyebrow">La Carta · Temporada</span>
+          <h2 class="section__title">Menú <em>de Autor</em></h2>
           <p class="section__lead">Producto de la región, brasa y cocción lenta. Cambiamos la carta con el mercado.</p>
         </div>
 
-        <div class="menu-toolbar">
+        <div class="menu-toolbar reveal">
           <div class="diet-filters">
             <span class="diet-filters__label">Filtros</span>
             <div class="chips">
@@ -87,7 +163,7 @@
           <button class="chip chip--reset" id="dietReset" type="button">Limpiar</button>
         </div>
 
-        <div class="tabs" role="tablist" aria-label="Categorías del menú">
+        <div class="tabs reveal" role="tablist" aria-label="Categorías del menú">
           <button class="tab is-active" data-category="entradas" role="tab" aria-selected="true">Entradas</button>
           <button class="tab" data-category="brasas" role="tab" aria-selected="false">De la Brasa</button>
           <button class="tab" data-category="postres" role="tab" aria-selected="false">Postres</button>
@@ -95,24 +171,24 @@
         </div>
 
         <div class="menu-panel is-active" id="panel-entradas" role="tabpanel">
-          <article class="dish" data-gluten="1" data-vegan="0" data-lactose="1" data-keto="1">
+          <article class="dish reveal" data-gluten="1" data-vegan="0" data-lactose="1" data-keto="1">
             <span class="dish__name">Yuca braseada con mojo de achiote</span>
             <span class="dish__price">$28.000</span>
             <p class="dish__desc">Yuca campesina, mojo de achiote, cebolla larga y ají dulce.</p>
             <span class="dish__tags"><span class="tag tag--gluten">Sin gluten</span></span>
           </article>
-          <article class="dish" data-gluten="1" data-vegan="0" data-lactose="0" data-keto="1">
+          <article class="dish reveal" data-gluten="1" data-vegan="0" data-lactose="0" data-keto="1">
             <span class="dish__name">Trucha de Berlín en escabeche frío</span>
             <span class="dish__price">$42.000</span>
             <p class="dish__desc">Trucha del páramo, cebolla morada, culantro y vinagre de manzana.</p>
           </article>
-          <article class="dish" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="0">
+          <article class="dish reveal" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="0">
             <span class="dish__name">Arepa de maíz amarillo y queso campesino</span>
             <span class="dish__price">$22.000</span>
             <p class="dish__desc">Maíz amarillo molido, queso de campesino y hogao de tomate.</p>
             <span class="dish__tags"><span class="tag tag--vegan">Vegano</span></span>
           </article>
-          <article class="dish" data-gluten="1" data-vegan="0" data-lactose="1" data-keto="0">
+          <article class="dish reveal" data-gluten="1" data-vegan="0" data-lactose="1" data-keto="0">
             <span class="dish__name">Carpaccio de res, alcaparras y limón</span>
             <span class="dish__price">$48.000</span>
             <p class="dish__desc">Res en cocción lenta, finas láminas, alcaparras y jugo de limón.</p>
@@ -120,22 +196,22 @@
         </div>
 
         <div class="menu-panel" id="panel-brasas" role="tabpanel">
-          <article class="dish" data-gluten="0" data-vegan="0" data-lactose="0" data-keto="1">
+          <article class="dish reveal" data-gluten="0" data-vegan="0" data-lactose="0" data-keto="1">
             <span class="dish__name">Solomillo de res, cocción lenta 12 h</span>
             <span class="dish__price">$88.000</span>
             <p class="dish__desc">Solomillo madurado, yuca asada y chimichurri de hierbas de la casa.</p>
           </article>
-          <article class="dish" data-gluten="0" data-vegan="0" data-lactose="0" data-keto="0">
+          <article class="dish reveal" data-gluten="0" data-vegan="0" data-lactose="0" data-keto="0">
             <span class="dish__name">Chuletón de cerdo y salsa de cacao de San Vicente</span>
             <span class="dish__price">$72.000</span>
             <p class="dish__desc">Chuletón a la brasa, cacao de San Vicente y plátano maduro asado.</p>
           </article>
-          <article class="dish" data-gluten="1" data-vegan="0" data-lactose="0" data-keto="0">
+          <article class="dish reveal" data-gluten="1" data-vegan="0" data-lactose="0" data-keto="0">
             <span class="dish__name">Trucha a la brasa, mantequilla de café de Rionegro</span>
             <span class="dish__price">$68.000</span>
             <p class="dish__desc">Trucha entera, mantequilla de café de Rionegro y espárragos blancos.</p>
           </article>
-          <article class="dish" data-gluten="0" data-vegan="0" data-lactose="0" data-keto="1">
+          <article class="dish reveal" data-gluten="0" data-vegan="0" data-lactose="0" data-keto="1">
             <span class="dish__name">Costilla de res, puré de yuca y jus de brasa</span>
             <span class="dish__price">$76.000</span>
             <p class="dish__desc">Costilla de res en cocción lenta, puré de yuca y jugo concentrado de brasa.</p>
@@ -143,17 +219,17 @@
         </div>
 
         <div class="menu-panel" id="panel-postres" role="tabpanel">
-          <article class="dish" data-gluten="1" data-vegan="0" data-lactose="0" data-keto="0">
+          <article class="dish reveal" data-gluten="1" data-vegan="0" data-lactose="0" data-keto="0">
             <span class="dish__name">Torrija de pan, leche condensada y coco tostado</span>
             <span class="dish__price">$32.000</span>
             <p class="dish__desc">Pan brioche, leche condensada, coco tostado y canela.</p>
           </article>
-          <article class="dish" data-gluten="0" data-vegan="0" data-lactose="0" data-keto="0">
+          <article class="dish reveal" data-gluten="0" data-vegan="0" data-lactose="0" data-keto="0">
             <span class="dish__name">Fondant de chocolate 70 % y helado de vainilla</span>
             <span class="dish__price">$38.000</span>
             <p class="dish__desc">Chocolate 70 %, centro líquido, helado de vainilla y sal marina.</p>
           </article>
-          <article class="dish" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="0">
+          <article class="dish reveal" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="0">
             <span class="dish__name">Sorbete de lulo y hierbabuena</span>
             <span class="dish__price">$26.000</span>
             <p class="dish__desc">Sorbete artesanal de lulo natural y hierbabuena fresca.</p>
@@ -162,22 +238,22 @@
         </div>
 
         <div class="menu-panel" id="panel-bebidas" role="tabpanel">
-          <article class="dish" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="1">
+          <article class="dish reveal" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="1">
             <span class="dish__name">Café de Rionegro, preparación filtro</span>
             <span class="dish__price">$12.000</span>
             <p class="dish__desc">Café de especialidad de Rionegro, preparación por filtro.</p>
           </article>
-          <article class="dish" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="0">
+          <article class="dish reveal" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="0">
             <span class="dish__name">Agua de panela con limón</span>
             <span class="dish__price">$10.000</span>
             <p class="dish__desc">Panela de la región y jugo de limón recién exprimido.</p>
           </article>
-          <article class="dish" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="0">
+          <article class="dish reveal" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="0">
             <span class="dish__name">Jugo de lulo natural</span>
             <span class="dish__price">$14.000</span>
             <p class="dish__desc">Lulo natural, agua y un toque de azúcar de caña.</p>
           </article>
-          <article class="dish" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="1">
+          <article class="dish reveal" data-gluten="1" data-vegan="1" data-lactose="1" data-keto="1">
             <span class="dish__name">Té de hierbas de la casa</span>
             <span class="dish__price">$10.000</span>
             <p class="dish__desc">Infusión de hierbas del mercado de Cabecera del Llano.</p>
@@ -186,284 +262,183 @@
       </div>
     </section>
 
+    <!-- Plano interactivo de mesas -->
     <section class="section" id="mesas" aria-label="Plano de mesas">
       <div class="container">
-        <div class="section__head">
+        <div class="section__head reveal">
           <span class="eyebrow">Elige tu mesa</span>
           <h2 class="section__title">Plano <em>del salón</em></h2>
           <p class="section__lead">Selecciona una zona y una mesa disponible para tu reserva.</p>
         </div>
 
-        <div class="mesas-wrapper">
-          <svg id="floorMap" viewBox="0 0 1060 420" role="group" aria-label="Plano interactivo de mesas">
-            <g class="zone">
-              <rect x="30" y="30" width="260" height="180" rx="4" />
-              <text class="zone__label" x="160" y="60">TERRAZA</text>
-              <g class="seat seat--free" data-zone="Terraza" data-capacity="4">
-                <rect x="100" y="110" width="24" height="24" rx="4" />
-                <text class="seat__label" x="112" y="128">4</text>
-              </g>
-              <g class="seat seat--free" data-zone="Terraza" data-capacity="2">
-                <rect x="190" y="100" width="24" height="24" rx="4" />
-                <text class="seat__label" x="202" y="118">2</text>
-              </g>
-              <g class="seat seat--free" data-zone="Terraza" data-capacity="2">
-                <rect x="190" y="160" width="24" height="24" rx="4" />
-                <text class="seat__label" x="202" y="178">2</text>
-              </g>
-              <g class="seat seat--busy" data-zone="Terraza" data-capacity="2">
-                <rect x="240" y="130" width="24" height="24" rx="4" />
-                <text class="seat__label" x="252" y="148">2</text>
-              </g>
-            </g>
+        <div class="mesas-layout">
+          <aside class="mesa-legend">
+            <h3 class="mesa-legend__title">Estado de las mesas</h3>
+            <ul class="mesa-legend__list">
+              <li><span class="legend-item legend-item--free"></span> Disponible</li>
+              <li><span class="legend-item legend-item--selected"></span> Seleccionada</li>
+              <li><span class="legend-item legend-item--busy"></span> Ocupada</li>
+            </ul>
+          </aside>
 
-            <g class="zone">
-              <rect x="340" y="30" width="420" height="300" rx="4" />
-              <text class="zone__label" x="550" y="60">SALÓN PRINCIPAL</text>
-              <g class="seat seat--free" data-zone="Salón principal" data-capacity="2">
-                <rect x="390" y="110" width="24" height="24" rx="4" />
-                <text class="seat__label" x="402" y="128">2</text>
-              </g>
-              <g class="seat seat--free" data-zone="Salón principal" data-capacity="4">
-                <rect x="490" y="100" width="24" height="24" rx="4" />
-                <text class="seat__label" x="502" y="118">4</text>
-              </g>
-              <g class="seat seat--free" data-zone="Salón principal" data-capacity="4">
-                <rect x="590" y="110" width="24" height="24" rx="4" />
-                <text class="seat__label" x="602" y="128">4</text>
-              </g>
-              <g class="seat seat--free" data-zone="Salón principal" data-capacity="2">
-                <rect x="430" y="220" width="24" height="24" rx="4" />
-                <text class="seat__label" x="442" y="238">2</text>
-              </g>
-              <g class="seat seat--free" data-zone="Salón principal" data-capacity="6">
-                <rect x="540" y="230" width="24" height="24" rx="4" />
-                <text class="seat__label" x="552" y="248">6</text>
-              </g>
-              <g class="seat seat--busy" data-zone="Salón principal" data-capacity="2">
-                <rect x="490" y="260" width="24" height="24" rx="4" />
-                <text class="seat__label" x="502" y="278">2</text>
-              </g>
-            </g>
+          <div class="mesa-grid" id="mesaGrid" role="grid" aria-label="Plano de mesas"></div>
 
-            <g class="zone">
-              <rect x="790" y="30" width="240" height="200" rx="4" />
-              <text class="zone__label" x="910" y="60">BARRA DEL CHEF</text>
-              <g class="seat seat--free" data-zone="Barra del Chef" data-capacity="1">
-                <rect x="830" y="120" width="24" height="12" rx="2" />
-                <text class="seat__label" x="842" y="132">1</text>
-              </g>
-              <g class="seat seat--free" data-zone="Barra del Chef" data-capacity="2">
-                <rect x="890" y="140" width="24" height="12" rx="2" />
-                <text class="seat__label" x="902" y="152">2</text>
-              </g>
-              <g class="seat seat--free" data-zone="Barra del Chef" data-capacity="1">
-                <rect x="970" y="110" width="24" height="12" rx="2" />
-                <text class="seat__label" x="982" y="122">1</text>
-              </g>
-              <g class="seat seat--busy" data-zone="Barra del Chef" data-capacity="2">
-                <rect x="890" y="170" width="24" height="12" rx="2" />
-                <text class="seat__label" x="902" y="182">2</text>
-              </g>
-            </g>
-          </svg>
-
-          <div class="mesa-selected">
-            <span class="mesa-selected__zone">Zona: —</span>
-            <span class="mesa-selected__table">Mesa: —</span>
+          <div class="mesa-summary" aria-live="polite" aria-atomic="true">
+            <div class="mesa-summary__inner">
+              <span class="mesa-summary__label">Mesa seleccionada</span>
+              <span class="mesa-summary__value" id="mesaSummaryValue">—</span>
+              <button class="mesa-summary__clear" id="clearMesaBtn" type="button">Cambiar</button>
+            </div>
+            <span id="mesaError" class="mesa-error" role="alert"></span>
           </div>
         </div>
-      </div>
-    </section>
 
-    <section class="section" id="reservas" aria-label="Reservas">
-      <div class="container">
-        <div class="section__head">
-          <span class="eyebrow">Reservas</span>
-          <h2 class="section__title">Reserva tu <em>velada</em></h2>
-          <p class="section__lead">Elige fecha, hora, mesa y confirmamos tu lugar en el salón.</p>
-        </div>
-
-        <form id="bookingForm" class="booking-form" novalidate>
-          <div class="booking__row">
-            <label class="field">
-              <span class="field__label">Nombre completo</span>
-              <input type="text" id="bkName" name="nombre" placeholder="Tu nombre" autocomplete="name" required />
-              <small class="field__error" data-for="bkName"></small>
-            </label>
-            <label class="field">
-              <span class="field__label">Teléfono / WhatsApp</span>
-              <input type="tel" id="bkPhone" name="telefono" placeholder="300 000 0000" autocomplete="tel" required />
-              <small class="field__error" data-for="bkPhone"></small>
-            </label>
-            <label class="field">
-              <span class="field__label">Correo electrónico</span>
-              <input type="email" id="bkEmail" name="correo" placeholder="tu@correo.com" autocomplete="email" required />
-              <small class="field__error" data-for="bkEmail"></small>
-            </label>
-          </div>
-
-          <div class="booking__row">
-            <label class="field">
-              <span class="field__label">Fecha</span>
+        <form id="bookingForm" class="booking-form reveal" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label class="field__label">Fecha</label>
               <input type="date" id="bkDate" name="fecha" required />
-              <small class="field__error" data-for="bkDate"></small>
-            </label>
-            <label class="field">
-              <span class="field__label">Hora</span>
+              <span class="field__error" role="alert" id="error-bkDate"></span>
+            </div>
+            <div class="field">
+              <label class="field__label">Hora</label>
               <select id="bkTime" name="hora" required>
-                <option value="">Elige…</option>
+                <option value="">Elige turno…</option>
                 <option>18:00</option><option>18:30</option><option>19:00</option>
                 <option>19:30</option><option>20:00</option><option>20:30</option>
                 <option>21:00</option><option>21:30</option><option>22:00</option>
-                <option>22:30</option>
               </select>
-              <small class="field__error" data-for="bkTime"></small>
-            </label>
-            <label class="field">
-              <span class="field__label">Personas</span>
-              <select id="bkGuests" name="comensales" required>
+              <span class="field__error" role="alert" id="error-bkTime"></span>
+            </div>
+            <div class="field">
+              <label class="field__label">Personas</label>
+              <select id="personas-select" name="personas" required>
                 <option value="">Elige…</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-                <option value="6">6</option>
+                <option value="1">1 persona</option>
+                <option value="2">2 personas</option>
+                <option value="3">3 personas</option>
+                <option value="4">4 personas</option>
+                <option value="5">5 personas</option>
+                <option value="6">6 personas</option>
               </select>
-              <small class="field__error" data-for="bkGuests"></small>
-            </label>
+              <span class="field__error" role="alert" id="error-personas"></span>
+            </div>
+            <div class="field field--full">
+              <label class="field__label">Nombre completo</label>
+              <input type="text" id="bkName" name="nombre" placeholder="Tu nombre" autocomplete="name" required />
+              <span class="field__error" role="alert" id="error-bkName"></span>
+            </div>
+            <div class="field field--full">
+              <label class="field__label">Teléfono / WhatsApp</label>
+              <input type="tel" id="bkPhone" name="telefono" placeholder="300 000 0000" autocomplete="tel" required />
+              <span class="field__error" role="alert" id="error-bkPhone"></span>
+            </div>
+            <div class="field field--full">
+              <label class="field__label">Correo electrónico</label>
+              <input type="email" id="bkEmail" name="correo" placeholder="tu@correo.com" autocomplete="email" required />
+              <span class="field__error" role="alert" id="error-bkEmail"></span>
+            </div>
+            <div class="field field--full">
+              <label class="field__label">Método de pago preferido</label>
+              <div class="pay-options">
+                <label class="pay-option">
+                  <input type="radio" name="pago" value="Tarjeta de crédito" />
+                  <span class="pay-option__dot" style="--dot: #C47E5A"></span>
+                  <span class="pay-option__label">Tarjeta de crédito</span>
+                </label>
+                <label class="pay-option">
+                  <input type="radio" name="pago" value="Transferencia / Nequi" />
+                  <span class="pay-option__dot" style="--dot: #A855F7"></span>
+                  <span class="pay-option__label">Transferencia / Nequi</span>
+                </label>
+                <label class="pay-option">
+                  <input type="radio" name="pago" value="Efectivo" />
+                  <span class="pay-option__dot" style="--dot: #8F3F2E"></span>
+                  <span class="pay-option__label">Efectivo</span>
+                </label>
+              </div>
+              <span class="field__error" role="alert" id="error-pago"></span>
+            </div>
+            <div class="field field--full">
+              <label class="field__label">Notas o restricciones alimentarias</label>
+              <textarea id="bkNotes" name="notas" rows="3" placeholder="Alergias o preferencias"></textarea>
+            </div>
           </div>
 
-          <fieldset class="booking__mesa-field">
-            <legend>Mesa seleccionada en el plano</legend>
-            <div class="mesa-summary" id="mesaSummary">
-              <span class="mesa-summary__zone" id="summaryZone">Zona: —</span>
-              <span class="mesa-summary__table" id="summaryTable">Mesa: —</span>
-            </div>
-            <input type="hidden" name="zona" id="bkZona" value="" />
-            <input type="hidden" name="mesa" id="bkMesa" value="" />
-            <small class="field__error" data-for="zona"></small>
-          </fieldset>
-
-          <label class="field">
-            <span class="field__label">Ocasión especial</span>
-            <select id="bkOccasion" name="ocasion">
-              <option value="">Sin ocasión especial</option>
-              <option value="Cumpleaños">Cumpleaños</option>
-              <option value="Aniversario">Aniversario</option>
-              <option value="Negocios">Negocios</option>
-              <option value="Primera visita">Primera visita</option>
-            </select>
-            <small class="field__error" data-for="bkOccasion"></small>
-          </label>
-
-          <fieldset class="booking__pay">
-            <legend>Método de pago preferido</legend>
-            <div class="pay-grid">
-              <label class="pay-option">
-                <input type="radio" name="pago" value="Efectivo" />
-                <span class="pay-option__dot" style="--dot: #8F3F2E"></span>
-                <span class="pay-option__body">
-                  <strong>Efectivo</strong>
-                  <small>Paga al finalizar tu visita</small>
-                </span>
-              </label>
-              <label class="pay-option">
-                <input type="radio" name="pago" value="Tarjeta Débito" />
-                <span class="pay-option__dot" style="--dot: #5B8DEF"></span>
-                <span class="pay-option__body">
-                  <strong>Tarjeta Débito</strong>
-                  <small>Visa o Mastercard</small>
-                </span>
-              </label>
-              <label class="pay-option">
-                <input type="radio" name="pago" value="Tarjeta Crédito" />
-                <span class="pay-option__dot" style="--dot: #C47E5A"></span>
-                <span class="pay-option__body">
-                  <strong>Tarjeta Crédito</strong>
-                  <small>Hasta 12 cuotas sin interés</small>
-                </span>
-              </label>
-              <label class="pay-option">
-                <input type="radio" name="pago" value="Nequi" />
-                <span class="pay-option__dot" style="--dot: #A855F7"></span>
-                <span class="pay-option__body">
-                  <strong>Nequi</strong>
-                  <small>Paga con tu app Nequi</small>
-                </span>
-              </label>
-              <label class="pay-option">
-                <input type="radio" name="pago" value="Daviplata" />
-                <span class="pay-option__dot" style="--dot: #F59E0B"></span>
-                <span class="pay-option__body">
-                  <strong>Daviplata</strong>
-                  <small>Billetera Daviplata</small>
-                </span>
-              </label>
-            </div>
-            <small class="field__error" data-for="pago"></small>
-          </fieldset>
+          <input type="hidden" name="mesa_id" id="mesa_id" value="" />
+          <input type="hidden" name="mesa_zona" id="mesa_zona" value="" />
+          <input type="hidden" name="mesa_capacidad" id="mesa_capacidad" value="" />
 
           <button type="submit" class="btn btn--gold btn--lg btn--block">Confirmar reserva</button>
         </form>
 
-        <div id="bookingSuccess" class="booking-success" hidden>
-          <div class="booking-success__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <div id="booking-confirmation" class="booking-confirmation" hidden>
+          <div class="confirmation__card">
+            <h3 class="confirmation__title">Reserva confirmada</h3>
+            <p class="confirmation__code">Código: <strong id="resCode">FA-XXXX</strong></p>
+            <dl class="confirmation__details">
+              <dt>Mesa</dt><dd id="resMesa">—</dd>
+              <dt>Zona</dt><dd id="resZona">—</dd>
+              <dt>Capacidad</dt><dd id="resCapacidad">—</dd>
+              <dt>Fecha</dt><dd id="resFecha">—</dd>
+              <dt>Hora</dt><dd id="resHora">—</dd>
+              <dt>Personas</dt><dd id="resPersonas">—</dd>
+              <dt>Ocasión</dt><dd id="resOcasion">—</dd>
+              <dt>Pago</dt><dd id="resPago">—</dd>
+              <dt>Nombre</dt><dd id="resNombre">—</dd>
+              <dt>Teléfono</dt><dd id="resTelefono">—</dd>
+              <dt>Correo</dt><dd id="resCorreo">—</dd>
+            </dl>
+            <button type="button" class="btn btn--lg btn--block" id="btnNuevaReserva">Hacer otra reserva</button>
           </div>
-          <h3>Reserva confirmada</h3>
-          <p>Tu código de reserva es <strong id="resCode"></strong>.</p>
-          <p class="booking-success__pay">Forma de pago: <strong id="resPay"></strong></p>
-          <p class="booking-success__pay">Ocasión: <strong id="resOcc">Sin ocasión especial</strong></p>
-          <p class="booking-success__note">Te esperamos en Cabecera del Llano, Bucaramanga.</p>
         </div>
       </div>
     </section>
 
+    <!-- Galería -->
     <section class="section gallery" id="galeria" aria-label="Galería">
       <div class="container">
-        <div class="section__head">
+        <div class="section__head reveal">
           <span class="eyebrow">Galería</span>
           <h2 class="section__title">El salón <em>y la brasa</em></h2>
           <p class="section__lead">El ambiente, el fuego y los platos que salen de nuestra cocina.</p>
         </div>
 
         <div class="gallery__grid">
-          <figure class="gallery__item" data-clip data-caption="Salón principal al atardecer">
+          <figure class="gallery__item reveal" data-clip data-caption="Salón principal al atardecer">
             <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&q=80&w=800" alt="Salón del restaurante al atardecer" loading="lazy" />
           </figure>
-          <figure class="gallery__item" data-clip data-caption="Carta en papel de algodón">
+          <figure class="gallery__item reveal" data-clip data-caption="Carta en papel de algodón">
             <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=800" alt="Carta del restaurante" loading="lazy" />
           </figure>
-          <figure class="gallery__item" data-clip data-caption="El fuego en la cocina">
+          <figure class="gallery__item reveal" data-clip data-caption="El fuego en la cocina">
             <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&q=80&w=800" alt="Cocinero junto al fuego" loading="lazy" />
           </figure>
-          <figure class="gallery__item" data-clip data-caption="Emplatado de la casa">
+          <figure class="gallery__item reveal" data-clip data-caption="Emplatado de la casa">
             <img src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&q=80&w=800" alt="Chef emplatando" loading="lazy" />
           </figure>
-          <figure class="gallery__item" data-clip data-caption="Trucha de Berlín">
+          <figure class="gallery__item reveal" data-clip data-caption="Trucha de Berlín">
             <img src="https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&q=80&w=800" alt="Plato de trucha" loading="lazy" />
           </figure>
-          <figure class="gallery__item" data-clip data-caption="Barra del Chef">
+          <figure class="gallery__item reveal" data-clip data-caption="Barra del Chef">
             <img src="https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&q=80&w=800" alt="Barra de coctelería" loading="lazy" />
           </figure>
-          <figure class="gallery__item" data-clip data-caption="Producto fresco">
+          <figure class="gallery__item reveal" data-clip data-caption="Producto fresco">
             <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=800" alt="Verduras frescas" loading="lazy" />
           </figure>
-          <figure class="gallery__item" data-clip data-caption="Cocción lenta">
+          <figure class="gallery__item reveal" data-clip data-caption="Cocción lenta">
             <img src="https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&q=80&w=800" alt="Cocina lenta" loading="lazy" />
           </figure>
         </div>
       </div>
     </section>
 
-    <section class="section" id="contacto" aria-label="Contacto">
+    <!-- Contacto -->
+    <section class="section contact" id="contacto" aria-label="Contacto">
       <div class="container contact__inner">
-        <div class="contact__info">
+        <div class="contact__info reveal">
           <span class="eyebrow">Ubicación</span>
           <h2 class="section__title">Te <em>esperamos</em></h2>
-
           <ul class="contact__list">
             <li>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
@@ -478,18 +453,13 @@
               <span>Mar – Jue: 6:00 p. m. – 10:30 p. m.<br />Vie – Sáb: 12:30 p. m. – 11:00 p. m.<br />Dom – Lun: Cerrado</span>
             </li>
           </ul>
-
           <div class="contact__social">
             <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor"/></svg></a>
             <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V9H6v3h3v9h3v-9h2.5l.5-3H12V6.7c0-.4.3-.7.7-.7H15V3Z"/></svg></a>
-            <a href="#" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.12 8.44 9.78v-6.18h-2.54v-2.89h2.54V10.21c0-2.5 1.49-3.86 3.76-3.86 1.13 0 1.55.79 1.55 1.74v2.45h3.18l-.53 2.89h-2.65v6.18h-3.32v-6.76c0-2.12 1.39-3.3 3.11-3.31 1.84 0 2.31 1.15 2.31 2.17v4.52h-3.56l-.53 2.89h3.56v6.18h3.32v-9.09c0-.42.18-.79.42-.97"/></svg></a>
           </div>
         </div>
-
-        <div class="contact__map" data-clip>
-          <iframe
-            src="https://maps.google.com/maps?q=Cabecera%20del%20Llano%2C%20Bucaramanga%2C%20Colombia&t=&z=14&ie=UTF8&iwloc=&output=embed"
-            title="Mapa de ubicación de Fogón Artesano" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <div class="contact__map reveal" data-clip>
+          <iframe src="https://maps.google.com/maps?q=Cabecera%20del%20Llano%2C%20Bucaramanga%2C%20Colombia&t=&z=14&ie=UTF8&iwloc=&output=embed" title="Mapa de ubicación de Fogón Artesano" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
       </div>
     </section>
@@ -501,7 +471,6 @@
         <span class="logo__text">Fogón <em>Artesano</em></span>
         <p>Cocina de autor en Cabecera del Llano, Bucaramanga.</p>
       </div>
-
       <nav class="footer__nav" aria-label="Pie de página">
         <a href="#historia">Historia</a>
         <a href="#menu">Menú</a>
@@ -509,25 +478,11 @@
         <a href="#reservas">Reservas</a>
         <a href="#contacto">Contacto</a>
       </nav>
-
       <div class="footer__hours">
         <strong>Horario</strong>
         <span>Mar – Jue · 6:00 p. m. – 10:30 p. m.</span>
         <span>Vie – Sáb · 12:30 p. m. – 11:00 p. m.</span>
         <span>Dom – Lun · Cerrado</span>
-      </div>
-
-      <div class="footer__pay">
-        <strong>Métodos de pago</strong>
-        <span class="footer__pay-note">Efectivo · Tarjetas · Billeteras digitales</span>
-        <div class="footer__pay-badges">
-          <span class="pay-badge">Efectivo</span>
-          <span class="pay-badge">Tarjeta Débito</span>
-          <span class="pay-badge">Crédito</span>
-          <span class="pay-badge">Nequi</span>
-          <span class="pay-badge">Daviplata</span>
-        </div>
-        <span class="footer__pay-currency">Precios en pesos colombianos (COP)</span>
       </div>
     </div>
     <div class="container footer__copy">
@@ -535,6 +490,7 @@
     </div>
   </footer>
 
+  <!-- Cursor contextual minimalista -->
   <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__label" id="cursorLabel">Ver</span></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>

@@ -1,32 +1,10 @@
 (function () {
   "use strict";
 
-  // ---------- Constantes ----------
-  const WHATSAPP_PHONE = "573000000000";
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const hasFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  // ============================================================
+  // 1. TEMA DÍA / NOCHE (persistente + prefers-color-scheme)
+  // ============================================================
   const root = document.documentElement;
-  root.classList.add("js");
-
-  // ---------- Loader ----------
-  const loader = document.getElementById("loader");
-  if (loader) {
-    document.body.style.overflow = "hidden";
-    const loaderTimer = setTimeout(() => {
-      loader.classList.add("is-hidden");
-      document.body.style.overflow = "";
-      setTimeout(() => {
-        if (loader.parentNode) loader.parentNode.removeChild(loader);
-      }, 700);
-    }, 1400);
-    window.addEventListener("load", () => clearTimeout(loaderTimer));
-  }
-
-  // ---------- Año ----------
-  const yearEl = document.getElementById("year");
-  if (yearEl) yearEl.textContent = new Date().getFullYear();
-
-  // ---------- Tema Día / Noche ----------
   const themeToggle = document.getElementById("themeToggle");
   const themeLabel = document.getElementById("themeLabel");
 
@@ -41,10 +19,6 @@
     }
   };
 
-  function getSavedTheme() {
-    try { return localStorage.getItem("fa-theme"); } catch (e) { return null; }
-  }
-
   function applyTheme(theme) {
     root.setAttribute("data-theme", theme);
     const isDay = theme === "day";
@@ -52,498 +26,157 @@
     themeToggle.setAttribute("aria-pressed", isDay ? "true" : "false");
     themeToggle.setAttribute("aria-label", isDay ? "Cambiar a modo noche" : "Cambiar a modo día");
 
-    const copy = HERO_COPY[theme];
     const heroEyebrow = document.getElementById("heroEyebrow");
     const heroSub = document.getElementById("heroSub");
-    if (heroEyebrow) heroEyebrow.textContent = copy.eyebrow;
-    if (heroSub) heroSub.textContent = copy.sub;
+    if (heroEyebrow) heroEyebrow.textContent = HERO_COPY[theme].eyebrow;
+    if (heroSub) heroSub.textContent = HERO_COPY[theme].sub;
 
-    const activeTab = document.querySelector(".tab.is-active");
-    if (activeTab) {
-      const cat = activeTab.getAttribute("data-category");
-      if ((cat === "brunch" && !isDay) || (cat === "cocteleria" && isDay)) {
-        const entradas = document.querySelector('.tab[data-category="entradas"]');
-        if (entradas) entradas.click();
-      }
-    }
+    try { localStorage.setItem("fa-theme", theme); } catch (e) {}
   }
 
-  const savedTheme = getSavedTheme();
+  const saved = localStorage.getItem("fa-theme");
   const prefersDay = window.matchMedia("(prefers-color-scheme: light)").matches;
-  applyTheme(savedTheme === "day" || (savedTheme === null && prefersDay) ? "day" : "night");
+  applyTheme(saved === "day" || (saved === null && prefersDay) ? "day" : "night");
 
   if (themeToggle) {
     themeToggle.addEventListener("click", () => {
       const next = root.getAttribute("data-theme") === "night" ? "day" : "night";
-      const commit = () => {
-        applyTheme(next);
-        try { localStorage.setItem("fa-theme", next); } catch (e) {}
-      };
-      if (document.startViewTransition && !reduceMotion) {
-        document.startViewTransition(commit);
-      } else {
-        commit();
-      }
+      applyTheme(next);
     });
   }
 
-  // ---------- Navbar ----------
-  const navbar = document.getElementById("header");
-  const navToggle = document.getElementById("navToggle");
-  const navMenu = document.getElementById("nav");
+  // ============================================================
+  // 2. ESTADO EN VIVO (hora local de Colombia, America/Bogota)
+  // ============================================================
+  const statusDot = document.querySelector(".status__dot");
+  const statusText = document.getElementById("statusText");
+  const statusLive = document.querySelector(".status-live");
+
+  // Horarios: Mar–Jue 18:00–22:30 / Vie–Sáb 12:30–23:00 / Dom–Lun cerrado
+  function getBogotaNow() {
+    return new Date(new Date().toLocaleString("en-US", { timeZone: "America/Bogota" }));
+  }
+
+  function isOpenOn(date) {
+    const day = date.getDay(); // 0=Dom, 1=Lun, ..., 6=Sáb
+    const h = date.getHours();
+    const m = date.getMinutes();
+    const time = h * 60 + m;
+
+    if (day === 0 || day === 1) return false; // Dom, Lun cerrado
+    if (day >= 2 && day <= 4) { // Mar–Jue
+      return time >= 18 * 60 && time <= 22 * 60 + 30;
+    }
+    if (day === 5 || day === 6) { // Vie–Sáb
+      return (time >= 12 * 60 + 30 && time <= 14 * 60) || (time >= 20 * 60 && time <= 23 * 60);
+    }
+    return false;
+  }
+
+  function nextOpening(date) {
+    const d = new Date(date);
+    for (let i = 0; i < 7; i++) {
+      d.setDate(d.getDate() + 1);
+      const day = d.getDay();
+      if (day >= 2 && day <= 4) {
+        d.setHours(18, 0, 0, 0);
+        return d;
+      }
+      if (day === 5 || day === 6) {
+        d.setHours(12, 30, 0, 0);
+        return d;
+      }
+    }
+    return d;
+  }
+
+  function renderStatus() {
+    const now = getBogotaNow();
+    const open = isOpenOn(now);
+
+    if (statusLive) {
+      statusLive.classList.toggle("status--open", open);
+    }
+    if (statusText) {
+      statusText.textContent = open ? "Abierto ahora" : "Próximo turno";
+    }
+    if (statusDot) {
+      // punto parpadeante sutil cuando está abierto
+      if (open) statusDot.style.animation = "statusPulse 2s ease-in-out infinite";
+      else statusDot.style.animation = "";
+    }
+
+    if (!open) {
+      const next = nextOpening(now);
+      const options = { weekday: "long", hour: "2-digit", minute: "2-digit" };
+      const nextStr = next.toLocaleString("es-CO", options);
+      if (statusText) statusText.textContent = `Abierto ${nextStr}`;
+    }
+  }
+
+  // Animación del punto de estado
+  const style = document.createElement("style");
+  style.textContent = `
+    @keyframes statusPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  renderStatus();
+  setInterval(renderStatus, 60000);
+
+  // ============================================================
+  // 3. HEADER INTELIGENTE (esconder al bajar, mostrar al subir)
+  // ============================================================
+  const header = document.getElementById("header");
+  const readProgress = document.getElementById("readProgress");
+  let lastScrollY = window.scrollY;
+  let ticking = false;
 
   function onScroll() {
-    if (navbar) navbar.classList.toggle("is-scrolled", window.scrollY > 30);
+    const currentScrollY = window.scrollY;
+
+    // Progreso de lectura
+    if (readProgress) {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? currentScrollY / max : 0;
+      readProgress.style.transform = `scaleX(${pct})`;
+    }
+
+    // Header hide/show
+    if (header) {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          if (currentScrollY > lastScrollY && currentScrollY > 100) {
+            header.classList.add("is-hidden");
+          } else {
+            header.classList.remove("is-hidden");
+          }
+          lastScrollY = currentScrollY;
+          ticking = false;
+        });
+        ticking = true;
+      }
+
+      // Fondo sólido al hacer scroll
+      if (currentScrollY > 30) header.classList.add("is-scrolled");
+      else header.classList.remove("is-scrolled");
+    }
   }
+
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  function closeMenu() {
-    if (navMenu) navMenu.classList.remove("is-open");
-    if (navToggle) navToggle.setAttribute("aria-expanded", "false");
-  }
-
-  if (navToggle && navMenu) {
-    navToggle.addEventListener("click", () => {
-      const isOpen = navMenu.classList.toggle("is-open");
-      navToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
-    });
-    navMenu.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", closeMenu);
-    });
-    document.addEventListener("click", (e) => {
-      if (!navMenu.contains(e.target) && !navToggle.contains(e.target)) closeMenu();
-    });
-  }
-
-  // ---------- WhatsApp flotante ----------
-  const waFloat = document.getElementById("waFloat");
-  if (waFloat && WHATSAPP_PHONE) {
-    waFloat.setAttribute(
-      "href",
-      `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent("Hola Fogón Artesano, me gustaría reservar una mesa.")}`
-    );
-  }
-
-  // ---------- Menú: pestañas ----------
-  function activateTab(category) {
-    const tab = document.querySelector(`.tab[data-category="${category}"]`);
-    if (!tab) return;
-
-    document.querySelectorAll(".tab").forEach((t) => {
-      t.classList.remove("is-active");
-      t.setAttribute("aria-selected", "false");
-      t.tabIndex = -1;
-    });
-    tab.classList.add("is-active");
-    tab.setAttribute("aria-selected", "true");
-    tab.tabIndex = 0;
-
-    document.querySelectorAll(".menu-panel").forEach((panel) => {
-      panel.classList.remove("is-active");
-    });
-    const target = document.getElementById(`panel-${category}`);
-    if (target) {
-      target.classList.add("is-active");
-      target.querySelectorAll(".dish").forEach((dish, i) => {
-        dish.style.transitionDelay = i * 60 + "ms";
-        dish.classList.remove("is-filtered");
-      });
-    }
-  }
-
-  document.querySelectorAll(".tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      if (!tab.classList.contains("is-active")) activateTab(tab.dataset.category);
-    });
-    tab.addEventListener("keydown", (e) => {
-      const list = Array.from(document.querySelectorAll(".tab")).filter((t) => t.offsetParent !== null);
-      const pos = list.indexOf(tab);
-      if (pos < 0) return;
-      let target = null;
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") target = list[(pos + 1) % list.length];
-      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") target = list[(pos - 1 + list.length) % list.length];
-      else if (e.key === "Home") target = list[0];
-      else if (e.key === "End") target = list[list.length - 1];
-      if (target) {
-        e.preventDefault();
-        activateTab(target.dataset.category);
-        target.focus();
-      }
-    });
-  });
-
-  // ---------- Filtros de alérgenos ----------
-  const chips = Array.from(document.querySelectorAll(".diet__chips .chip, .chips .chip"));
-  const allDishes = Array.from(document.querySelectorAll(".dish"));
-  const dietReset = document.getElementById("dietReset");
-
-  const FILTER_KEYS = { vegan: "vegan", gluten: "gluten", lactose: "lactose", keto: "keto" };
-
-  function activeFilters() {
-    return chips
-      .filter((chip) => chip.classList.contains("is-active"))
-      .map((chip) => FILTER_KEYS[chip.dataset.filter]);
-  }
-
-  function applyDietFilter() {
-    const filters = activeFilters();
-    allDishes.forEach((dish) => {
-      const ok = filters.every((key) => dish.getAttribute(`data-${key}`) === "1");
-      dish.classList.toggle("is-filtered", filters.length > 0 && !ok);
-    });
-  }
-
-  chips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      chip.classList.toggle("is-active");
-      chip.setAttribute("aria-pressed", chip.classList.contains("is-active") ? "true" : "false");
-      applyDietFilter();
-    });
-  });
-
-  if (dietReset) {
-    dietReset.addEventListener("click", () => {
-      chips.forEach((chip) => {
-        chip.classList.remove("is-active");
-        chip.setAttribute("aria-pressed", "false");
-      });
-      applyDietFilter();
-    });
-  }
-
-  // ---------- Modo lectura de alérgenos ----------
-  const readToggle = document.getElementById("readToggle");
-  const menuSection = document.getElementById("menu");
-  const READ_KEYS = ["gluten", "vegan"];
-
-  function applyReadMode() {
-    if (!readToggle || !menuSection) return;
-    const on = readToggle.classList.contains("is-active");
-    menuSection.classList.toggle("is-reading", on);
-    readToggle.setAttribute("aria-pressed", on ? "true" : "false");
-    allDishes.forEach((dish) => {
-      const apt = READ_KEYS.some((k) => dish.getAttribute(`data-${k}`) === "1");
-      dish.classList.toggle("is-apt", on && apt);
-    });
-  }
-
-  if (readToggle) {
-    readToggle.addEventListener("click", () => {
-      readToggle.classList.toggle("is-active");
-      applyReadMode();
-    });
-  }
-
-  // ---------- Plano de mesas ----------
-  const seats = Array.from(document.querySelectorAll(".seat"));
-  const zoneRadios = document.querySelectorAll('input[name="zona"]');
-  const pickZone = document.getElementById("pickZone");
-  const pickTable = document.getElementById("pickTable");
-  const summaryZone = document.getElementById("summaryZone");
-  const summaryTable = document.getElementById("summaryTable");
-  const bkZona = document.getElementById("bkZona");
-  const bkMesa = document.getElementById("bkMesa");
-  const bkGuests = document.getElementById("bkGuests");
-  let selectedSeat = null;
-
-  const ZONE_LABEL_MAP = {
-    "Terraza": "Terraza",
-    "Salón principal": "Salón Principal",
-    "Barra del Chef": "Barra del Chef"
-  };
-
-  const ZONE_VALUE_MAP = {
-    "TERRAZA": "Terraza",
-    "SALÓN PRINCIPAL": "Salón principal",
-    "BARRA DEL CHEF": "Barra del Chef"
-  };
-
-  function zoneLabelFor(value) {
-    return ZONE_LABEL_MAP[value] || value;
-  }
-
-  function checkZone(value) {
-    const radio = Array.from(zoneRadios).find((r) => r.value === value);
-    if (radio) {
-      radio.checked = true;
-      radio.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-  }
-
-  function updateMesaPick(zone, label, capacity) {
-    if (pickZone) pickZone.textContent = `Zona: ${zoneLabelFor(zone)}`;
-    if (pickTable) pickTable.textContent = `Mesa: ${label}`;
-    if (summaryZone) summaryZone.textContent = `Zona: ${zoneLabelFor(zone)}`;
-    if (summaryTable) summaryTable.textContent = `Mesa: ${label}`;
-    if (bkZona) bkZona.value = zone;
-    if (bkMesa) bkMesa.value = label;
-    if (bkGuests && capacity) bkGuests.value = capacity;
-  }
-
-  function selectSeat(seat) {
-    seats.forEach((s) => s.classList.remove("is-selected"));
-    seat.classList.add("is-selected");
-    selectedSeat = seat;
-
-    const zone = seat.getAttribute("data-zone");
-    const label = seat.getAttribute("data-label") || "—";
-    const capacity = seat.getAttribute("data-capacity");
-    checkZone(zone);
-    updateMesaPick(zone, label, capacity);
-  }
-
-  function clearSeat() {
-    if (selectedSeat) selectedSeat.classList.remove("is-selected");
-    selectedSeat = null;
-    if (pickTable) pickTable.textContent = "Mesa: —";
-    if (summaryTable) summaryTable.textContent = "Mesa: —";
-    if (bkMesa) bkMesa.value = "";
-  }
-
-  seats.forEach((seat) => {
-    const zoneGroup = seat.parentNode;
-    const labelEl = zoneGroup.querySelector(".zone__label");
-    const zoneName = labelEl ? labelEl.textContent.trim() : "";
-    const within = Array.from(zoneGroup.querySelectorAll(".seat")).indexOf(seat) + 1;
-    const prefix = { "TERRAZA": "Mesa", "SALÓN PRINCIPAL": "Mesa", "BARRA DEL CHEF": "Taburete" }[zoneName] || "Mesa";
-    seat.setAttribute("data-label", `${prefix} ${within}`);
-    seat.setAttribute("data-zone", ZONE_VALUE_MAP[zoneName] || zoneName);
-
-    seat.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (seat.classList.contains("seat--busy")) return;
-      selectSeat(seat);
-    });
-  });
-
-  document.querySelectorAll(".zone").forEach((zone) => {
-    zone.addEventListener("click", () => {
-      const labelEl = zone.querySelector(".zone__label");
-      const name = labelEl ? labelEl.textContent.trim() : "";
-      const value = ZONE_VALUE_MAP[name];
-      if (!value) return;
-      clearSeat();
-      checkZone(value);
-      updateMesaPick(value, "—", "");
-    });
-  });
-
-  if (bkGuests) {
-    bkGuests.addEventListener("change", () => {
-      if (selectedSeat) clearSeat();
-    });
-  }
-
-  // ---------- Formulario de reservas ----------
-  const bookingForm = document.getElementById("bookingForm");
-  const bookingSuccess = document.getElementById("bookingSuccess");
-  const resCodeEl = document.getElementById("resCode");
-  const resPayEl = document.getElementById("resPay");
-  const resOccEl = document.getElementById("resOcc");
-  const bkOccasion = document.getElementById("bkOccasion");
-
-  const inputs = {
-    bkDate: document.getElementById("bkDate"),
-    bkTime: document.getElementById("bkTime"),
-    bkGuests: document.getElementById("bkGuests"),
-    bkName: document.getElementById("bkName"),
-    bkPhone: document.getElementById("bkPhone"),
-    bkEmail: document.getElementById("bkEmail")
-  };
-
-  function todayISO() {
-    const d = new Date();
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0, 10);
-  }
-
-  function fieldError(el, elId, message) {
-    const small = document.querySelector(`.field__error[data-for="${elId}"]`);
-    if (small) small.textContent = message;
-    if (el) el.classList.toggle("has-error", !!message);
-  }
-
-  function validateField(key) {
-    const el = inputs[key];
-    let message = "";
-
-    if (key === "bkDate") {
-      if (!inputs.bkDate.value) message = "Selecciona una fecha.";
-      else if (inputs.bkDate.value < todayISO()) message = "La fecha no puede estar en el pasado.";
-    } else if (key === "bkTime") {
-      if (!inputs.bkTime.value) message = "Elige una hora.";
-    } else if (key === "bkGuests") {
-      if (!inputs.bkGuests.value) message = "Elige el número de personas.";
-    } else if (key === "bkName") {
-      if (inputs.bkName.value.trim().length < 2) message = "Escribe tu nombre completo.";
-    } else if (key === "bkPhone") {
-      const v = inputs.bkPhone.value.trim();
-      if (v && !/^[+0-9 ()-]{6,18}$/.test(v)) message = "Teléfono no válido.";
-    } else if (key === "bkEmail") {
-      const v = inputs.bkEmail.value.trim();
-      if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) message = "Correo no válido.";
-    } else if (key === "zona") {
-      const checked = Array.from(zoneRadios).some((r) => r.checked);
-      if (!checked) message = "Elige una zona o mesa en el plano.";
-    } else if (key === "pago") {
-      const payRadios = document.querySelectorAll('input[name="pago"]');
-      const payChecked = Array.from(payRadios).some((r) => r.checked);
-      if (!payChecked) message = "Elige un método de pago.";
-    }
-
-    fieldError(el, key, message);
-    return !message;
-  }
-
-  if (bookingForm) {
-    Object.keys(inputs).forEach((key) => {
-      const el = inputs[key];
-      ["input", "change", "blur"].forEach((eventName) => {
-        el.addEventListener(eventName, () => validateField(key));
-      });
-    });
-
-    zoneRadios.forEach((radio) => {
-      radio.addEventListener("change", () => validateField("zona"));
-    });
-
-    document.querySelectorAll('input[name="pago"]').forEach((radio) => {
-      radio.addEventListener("change", () => {
-        document.querySelectorAll(".pay-option").forEach((label) => label.classList.remove("is-selected"));
-        if (radio.checked) {
-          const label = radio.closest(".pay-option");
-          if (label) label.classList.add("is-selected");
-        }
-        validateField("pago");
-      });
-    });
-
-    bookingForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const keys = ["bkDate", "bkTime", "bkGuests", "bkName", "bkPhone", "bkEmail", "zona", "pago"];
-      let firstInvalid = null;
-      keys.forEach((key) => {
-        if (!validateField(key) && !firstInvalid) firstInvalid = key;
-      });
-      if (firstInvalid) {
-        const focusEl = inputs[firstInvalid];
-        if (focusEl && focusEl.focus) focusEl.focus();
-        return;
-      }
-
-      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let code = "FA-";
-      for (let i = 0; i < 4; i++) {
-        code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
-      }
-      if (resCodeEl) resCodeEl.textContent = code;
-
-      const payRadios = document.querySelectorAll('input[name="pago"]');
-      let payChosen = "";
-      payRadios.forEach((r) => { if (r.checked) payChosen = r.value; });
-      if (resPayEl) resPayEl.textContent = payChosen;
-      if (resOccEl) resOccEl.textContent = (bkOccasion && bkOccasion.value) ? bkOccasion.value : "Sin ocasión especial";
-
-      bookingForm.hidden = true;
-      bookingSuccess.hidden = false;
-      bookingSuccess.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-    });
-  }
-
-  // ---------- Galería + Lightbox ----------
-  const galleryItems = Array.from(document.querySelectorAll(".gallery__item"));
-  const lightbox = document.getElementById("lightbox");
-  const lightboxImg = document.getElementById("lightboxImg");
-  const lightboxCaption = document.getElementById("lightboxCaption");
-  const lightboxClose = document.getElementById("lightboxClose");
-  const lightboxPrev = document.getElementById("lightboxPrev");
-  const lightboxNext = document.getElementById("lightboxNext");
-  let lightboxIndex = 0;
-  let lightboxReturnFocus = null;
-
-  if (lightbox && galleryItems.length) {
-    function renderLightbox() {
-      const item = galleryItems[lightboxIndex];
-      const img = item.querySelector("img");
-      lightboxImg.src = img.src;
-      lightboxImg.alt = img.alt;
-      lightboxCaption.textContent = item.getAttribute("data-caption") || "";
-    }
-
-    function openLightbox(index) {
-      lightboxIndex = index;
-      lightboxReturnFocus = galleryItems[index];
-      renderLightbox();
-      lightbox.hidden = false;
-      document.body.style.overflow = "hidden";
-      requestAnimationFrame(() => {
-        lightbox.classList.add("is-open");
-        if (lightboxClose) lightboxClose.focus();
-      });
-    }
-
-    function closeLightbox() {
-      lightbox.classList.remove("is-open");
-      document.body.style.overflow = "";
-      setTimeout(() => {
-        if (!lightbox.classList.contains("is-open")) lightbox.hidden = true;
-      }, 380);
-      if (lightboxReturnFocus && lightboxReturnFocus.focus) {
-        lightboxReturnFocus.focus();
-        lightboxReturnFocus = null;
-      }
-    }
-
-    function step(delta) {
-      lightboxIndex = (lightboxIndex + delta + galleryItems.length) % galleryItems.length;
-      renderLightbox();
-    }
-
-    galleryItems.forEach((item, index) => {
-      item.tabIndex = 0;
-      item.setAttribute("role", "button");
-      const caption = item.getAttribute("data-caption");
-      if (caption) item.setAttribute("aria-label", `Ampliar imagen: ${caption}`);
-      item.addEventListener("click", () => openLightbox(index));
-      item.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openLightbox(index);
-        }
-      });
-    });
-
-    if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
-    if (lightboxPrev) lightboxPrev.addEventListener("click", () => step(-1));
-    if (lightboxNext) lightboxNext.addEventListener("click", () => step(1));
-    lightbox.addEventListener("click", (e) => {
-      if (e.target === lightbox) closeLightbox();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (!lightbox.classList.contains("is-open")) return;
-      if (e.key === "Escape") closeLightbox();
-      if (e.key === "ArrowLeft") step(-1);
-      if (e.key === "ArrowRight") step(1);
-      if (e.key === "Tab") {
-        const focusables = [lightboxClose, lightboxPrev, lightboxNext].filter((el) => el && el.offsetParent !== null);
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    });
-  }
-
-  // ---------- Cursor personalizado ----------
+  // ============================================================
+  // 4. CURSOR CONTEXTUAL MINIMALISTA
+  // ============================================================
   const cursor = document.getElementById("cursor");
   const cursorLabel = document.getElementById("cursorLabel");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hasFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
   let cursorPos = { x: -100, y: -100 };
   let cursorTarget = { x: -100, y: -100 };
   let cursorRaf = null;
@@ -558,16 +191,26 @@
     document.addEventListener("mouseleave", () => {
       cursor.classList.remove("is-visible");
     });
+
     document.addEventListener(
       "mouseover",
       (e) => {
         const explore = e.target.closest(".gallery__item");
-        const interactive = e.target.closest("a, button, .tab, .chip, .seat, input, select, .occasion-chip, .read-toggle, .pay-option");
+        const interactive = e.target.closest(
+          "a, button, .tab, .chip, .table, input, select, .read-toggle, .pay-option, .nav__link"
+        );
+
         cursor.classList.toggle("is-explore", !!explore);
         cursor.classList.toggle("is-link", !!interactive && !explore);
+
         if (explore && cursorLabel) cursorLabel.textContent = "Explorar";
-        else if (interactive && cursorLabel) cursorLabel.textContent = "Ver";
-        else if (cursorLabel) cursorLabel.textContent = "Ver";
+        else if (interactive && cursorLabel) {
+          if (e.target.closest(".table")) cursorLabel.textContent = "Mesa";
+          else if (e.target.closest(".btn")) cursorLabel.textContent = "Reservar";
+          else cursorLabel.textContent = "Ver";
+        } else if (cursorLabel) {
+          cursorLabel.textContent = "Ver";
+        }
       },
       { passive: true }
     );
@@ -576,64 +219,14 @@
       cursorPos.x += (cursorTarget.x - cursorPos.x) * 0.22;
       cursorPos.y += (cursorTarget.y - cursorPos.y) * 0.22;
       cursor.style.transform = `translate3d(${cursorPos.x}px, ${cursorPos.y}px, 0) translate(-50%, -50%)`;
-      cursorRaf = requestAnimationFrame(cursorLoop);
+      cursorRaf = window.requestAnimationFrame(cursorLoop);
     }
   }
 
-  // ---------- Scroll reveal ----------
-  const revealEls = Array.from(document.querySelectorAll(".reveal"));
-
-  if (reduceMotion || !("IntersectionObserver" in window)) {
-    revealEls.forEach((el) => el.classList.add("is-visible"));
-  } else {
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            revealObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.14, rootMargin: "0px 0px -60px 0px" }
-    );
-    revealEls.forEach((el) => revealObserver.observe(el));
-  }
-
-  // ---------- GSAP ScrollTrigger ----------
-  if (window.gsap && window.ScrollTrigger && !reduceMotion) {
-    window.gsap.registerPlugin(window.ScrollTrigger);
-    gsap.utils.toArray(".reveal").forEach((el) => {
-      gsap.fromTo(
-        el,
-        { y: 22, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.6,
-          ease: "power2.out",
-          scrollTrigger: { trigger: el, start: "top 88%", once: true }
-        }
-      );
-    });
-
-    const clipEls = Array.from(document.querySelectorAll("[data-clip]"));
-    clipEls.forEach((el) => {
-      gsap.fromTo(
-        el,
-        { clipPath: "inset(0 100% 0 0)" },
-        {
-          clipPath: "inset(0 0 0 0)",
-          duration: 0.8,
-          ease: "power2.out",
-          scrollTrigger: { trigger: el, start: "top 86%", once: true }
-        }
-      );
-    });
-  }
-
-  // ---------- Sonido ambiente (Web Audio, sin autoplay) ----------
-  const audioToggle = document.getElementById("soundToggle");
+  // ============================================================
+  // 5. SONIDO AMBIENTE (sin autoplay, fade in/out)
+  // ============================================================
+  const soundToggle = document.getElementById("soundToggle");
   const soundLabel = document.getElementById("soundLabel");
   let audioPlayer = null;
 
@@ -652,7 +245,8 @@
         ctx: new AudioCtx(),
         activeOscs: [],
         chordTimer: null,
-        noise: null
+        noise: null,
+        master: null
       };
       audioPlayer.master = audioPlayer.ctx.createGain();
       audioPlayer.master.gain.value = 0;
@@ -679,7 +273,6 @@
     if (ctx.state === "suspended") ctx.resume();
 
     let chordIdx = 0;
-
     function playChord() {
       const freqs = CHORDS[chordIdx % CHORDS.length];
       chordIdx++;
@@ -701,10 +294,10 @@
 
     playChord();
     audioPlayer.chordTimer = setInterval(playChord, 5200);
-    audioPlayer.master.gain.setTargetAtTime(0.06, ctx.currentTime, 0.6);
+    audioPlayer.master.gain.setTargetAtTime(0.05, ctx.currentTime, 0.6);
 
-    audioToggle.setAttribute("aria-pressed", "true");
-    audioToggle.setAttribute("aria-label", "Silenciar sonido ambiente");
+    soundToggle.setAttribute("aria-pressed", "true");
+    soundToggle.setAttribute("aria-label", "Silenciar sonido ambiente");
     if (soundLabel) soundLabel.textContent = "Sonido: on";
   }
 
@@ -725,20 +318,475 @@
     }, 700);
     audioPlayer = null;
 
-    audioToggle.setAttribute("aria-pressed", "false");
-    audioToggle.setAttribute("aria-label", "Activar sonido ambiente");
+    soundToggle.setAttribute("aria-pressed", "false");
+    soundToggle.setAttribute("aria-label", "Activar sonido ambiente");
     if (soundLabel) soundLabel.textContent = "Sonido: off";
   }
 
-  if (audioToggle) {
-    audioToggle.addEventListener("click", () => {
-      const isPlaying = audioToggle.getAttribute("aria-pressed") === "true";
+  if (soundToggle) {
+    soundToggle.addEventListener("click", () => {
+      const isPlaying = soundToggle.getAttribute("aria-pressed") === "true";
       if (isPlaying) stopAmbient();
       else startAmbient();
     });
   }
 
-  // ---------- Interacción navbar links suaves ----------
+  // ============================================================
+  // 6. PLANO DE MESAS
+  // ============================================================
+  const TABLES = [
+    { id: "T1", zone: "Terraza", container: "terraza", capacity: 2, shape: "circle", occupied: false },
+    { id: "T2", zone: "Terraza", container: "terraza", capacity: 4, shape: "circle", occupied: false },
+    { id: "T3", zone: "Terraza", container: "terraza", capacity: 2, shape: "circle", occupied: true },
+    { id: "T4", zone: "Terraza", container: "terraza", capacity: 4, shape: "circle", occupied: false },
+    { id: "T5", zone: "Terraza", container: "terraza", capacity: 2, shape: "circle", occupied: false },
+    { id: "S1", zone: "Salón Principal", container: "salon", capacity: 2, shape: "rect", occupied: false },
+    { id: "S2", zone: "Salón Principal", container: "salon", capacity: 4, shape: "rect", occupied: false },
+    { id: "S3", zone: "Salón Principal", container: "salon", capacity: 6, shape: "rect", occupied: true },
+    { id: "S4", zone: "Salón Principal", container: "salon", capacity: 4, shape: "rect", occupied: false },
+    { id: "S5", zone: "Salón Principal", container: "salon", capacity: 2, shape: "rect", occupied: false },
+    { id: "S6", zone: "Salón Principal", container: "salon", capacity: 6, shape: "rect", occupied: false },
+    { id: "B1", zone: "Barra del Chef", container: "barra", capacity: 1, shape: "bar", occupied: false },
+    { id: "B2", zone: "Barra del Chef", container: "barra", capacity: 2, shape: "bar", occupied: true },
+    { id: "B3", zone: "Barra del Chef", container: "barra", capacity: 1, shape: "bar", occupied: false },
+    { id: "B4", zone: "Barra del Chef", container: "barra", capacity: 2, shape: "bar", occupied: false }
+  ];
+
+  const grid = document.getElementById("mesaGrid");
+  const summaryValue = document.getElementById("mesaSummaryValue");
+  const clearMesaBtn = document.getElementById("clearMesaBtn");
+  const mesaError = document.getElementById("mesaError");
+  const inputMesaId = document.getElementById("mesa_id");
+  const inputMesaZona = document.getElementById("mesa_zona");
+  const inputMesaCap = document.getElementById("mesa_capacidad");
+  const personasSelect = document.getElementById("personas-select");
+  let selectedTable = null;
+
+  function renderTables() {
+    if (!grid) return;
+    grid.innerHTML = "";
+    const zones = ["Terraza", "Salón Principal", "Barra del Chef"];
+    zones.forEach((zoneName) => {
+      const zoneEl = document.createElement("div");
+      zoneEl.className = "zone";
+      zoneEl.setAttribute("aria-label", `Zona ${zoneName}`);
+      const title = document.createElement("span");
+      title.className = "zone__title";
+      title.textContent = zoneName.toUpperCase();
+      zoneEl.appendChild(title);
+      const mesas = document.createElement("div");
+      mesas.className = "zone__mesas";
+      TABLES.filter((t) => t.zone === zoneName).forEach((table) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `table table--shape-${table.shape}`;
+        btn.setAttribute("role", "gridcell");
+        btn.setAttribute("aria-pressed", "false");
+        btn.setAttribute("aria-label", `Mesa ${table.id}, ${table.zone}, ${table.capacity} personas`);
+        btn.dataset.id = table.id;
+        btn.dataset.zone = table.zone;
+        btn.dataset.capacity = table.capacity;
+        if (table.occupied) {
+          btn.classList.add("table--busy");
+          btn.setAttribute("aria-disabled", "true");
+          btn.disabled = true;
+        } else {
+          btn.classList.add("table--free");
+        }
+        const capSpan = document.createElement("span");
+        capSpan.className = "table__capacity";
+        capSpan.textContent = table.capacity;
+        btn.appendChild(capSpan);
+        btn.appendChild(document.createTextNode(table.id));
+        btn.addEventListener("click", () => selectTable(table.id));
+        mesas.appendChild(btn);
+      });
+      zoneEl.appendChild(mesas);
+      grid.appendChild(zoneEl);
+    });
+  }
+
+  function selectTable(tableId) {
+    const table = TABLES.find((t) => t.id === tableId);
+    if (!table || table.occupied) return;
+    if (selectedTable && selectedTable.id === tableId) { clearSelection(); return; }
+
+    if (selectedTable) {
+      const prevBtn = document.querySelector(`.table[data-id="${selectedTable.id}"]`);
+      if (prevBtn) prevBtn.setAttribute("aria-pressed", "false");
+    }
+
+    selectedTable = table;
+    const btn = document.querySelector(`.table[data-id="${tableId}"]`);
+    if (btn) btn.setAttribute("aria-pressed", "true");
+
+    if (inputMesaId) inputMesaId.value = table.id;
+    if (inputMesaZona) inputMesaZona.value = table.zone;
+    if (inputMesaCap) inputMesaCap.value = table.capacity;
+    if (summaryValue) summaryValue.textContent = `${table.id} · ${table.zone} (${table.capacity} personas)`;
+    if (mesaError) mesaError.textContent = "";
+
+    if (personasSelect) {
+      personasSelect.value = String(table.capacity);
+      syncGuestsFilter();
+    }
+
+    document.dispatchEvent(new CustomEvent("tableSelected", { detail: { ...table }, bubbles: true, cancelable: true }));
+  }
+
+  function clearSelection() {
+    if (!selectedTable) return;
+    const btn = document.querySelector(`.table[data-id="${selectedTable.id}"]`);
+    if (btn) btn.setAttribute("aria-pressed", "false");
+    selectedTable = null;
+    if (inputMesaId) inputMesaId.value = "";
+    if (inputMesaZona) inputMesaZona.value = "";
+    if (inputMesaCap) inputMesaCap.value = "";
+    if (summaryValue) summaryValue.textContent = "—";
+    if (mesaError) mesaError.textContent = "";
+    if (personasSelect) {
+      personasSelect.value = "";
+      syncGuestsFilter();
+    }
+  }
+
+  if (clearMesaBtn) clearMesaBtn.addEventListener("click", clearSelection);
+
+  function syncGuestsFilter() {
+    if (!personasSelect) return;
+    const needed = parseInt(personasSelect.value, 10) || 0;
+    document.querySelectorAll(".table:not(.table--busy)").forEach((btn) => {
+      const cap = parseInt(btn.dataset.capacity, 10);
+      if (needed && cap < needed) {
+        btn.style.opacity = "0.45";
+        btn.style.filter = "grayscale(0.6)";
+        btn.setAttribute("aria-disabled", "true");
+      } else {
+        btn.style.opacity = "";
+        btn.style.filter = "";
+        btn.removeAttribute("aria-disabled");
+      }
+    });
+    if (selectedTable && needed && selectedTable.capacity < needed) {
+      if (mesaError) mesaError.textContent = `La mesa ${selectedTable.id} solo tiene capacidad para ${selectedTable.capacity} persona${selectedTable.capacity !== 1 ? "s" : ""}. Selecciona otra mesa.`;
+      clearSelection();
+    } else if (mesaError) {
+      mesaError.textContent = "";
+    }
+  }
+
+  if (personasSelect) personasSelect.addEventListener("change", syncGuestsFilter);
+
+  // ============================================================
+  // 7. FORMULARIO DE RESERVAS + VALIDACIÓN
+  // ============================================================
+  const bookingForm = document.getElementById("bookingForm");
+  const reserveLayout = document.getElementById("reserveLayout") || document.querySelector(".reserve-layout");
+  const confirmation = document.getElementById("booking-confirmation");
+  const btnNuevaReserva = document.getElementById("btnNuevaReserva");
+
+  const dateInput = document.getElementById("bkDate");
+  if (dateInput) {
+    const today = new Date();
+    today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+    dateInput.setAttribute("min", today.toISOString().slice(0, 10));
+  }
+
+  const fields = {
+    bkDate: { id: "bkDate", errorId: "error-bkDate" },
+    bkTime: { id: "bkTime", errorId: "error-bkTime" },
+    bkGuests: { id: "personas-select", errorId: "error-personas" },
+    bkName: { id: "bkName", errorId: "error-bkName" },
+    bkPhone: { id: "bkPhone", errorId: "error-bkPhone" },
+    bkEmail: { id: "bkEmail", errorId: "error-bkEmail" },
+    pago: { id: "pago", errorId: "error-pago" }
+  };
+
+  function todayISO() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+
+  function setError(inputId, errorId, message) {
+    const el = document.getElementById(inputId);
+    const small = document.getElementById(errorId);
+    if (small) small.textContent = message;
+    if (el) el.classList.toggle("has-error", !!message);
+    return !message;
+  }
+
+  function validateField(key) {
+    const f = fields[key];
+    if (!f) return true;
+    const el = document.getElementById(f.id);
+    let message = "";
+    if (key === "bkDate") {
+      if (!el.value) message = "Selecciona una fecha.";
+      else if (el.value < todayISO()) message = "La fecha no puede estar en el pasado.";
+    } else if (key === "bkTime") {
+      if (!el.value) message = "Elige un turno.";
+    } else if (key === "bkGuests") {
+      if (!el.value) message = "Elige el número de personas.";
+    } else if (key === "bkName") {
+      if (el.value.trim().length < 2) message = "Escribe tu nombre completo.";
+    } else if (key === "bkPhone") {
+      const v = el.value.trim();
+      if (v && !/^[+0-9 ()-]{6,18}$/.test(v)) message = "Teléfono no válido.";
+    } else if (key === "bkEmail") {
+      const v = el.value.trim();
+      if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) message = "Correo no válido.";
+    } else if (key === "pago") {
+      const radios = document.querySelectorAll('input[name="pago"]');
+      const checked = Array.from(radios).some((r) => r.checked);
+      if (!checked) message = "Elige un método de pago.";
+    }
+    return setError(f.id, f.errorId, message);
+  }
+
+  function validateMesa() {
+    if (!selectedTable) {
+      if (mesaError) mesaError.textContent = "Selecciona una mesa en el plano antes de continuar.";
+      return false;
+    }
+    if (mesaError) mesaError.textContent = "";
+    return true;
+  }
+
+  Object.keys(fields).forEach((key) => {
+    const el = document.getElementById(fields[key].id);
+    if (!el) return;
+    ["input", "change", "blur"].forEach((evt) => {
+      el.addEventListener(evt, () => validateField(key));
+    });
+  });
+
+  document.querySelectorAll('input[name="pago"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      document.querySelectorAll(".pay-option").forEach((label) => label.classList.remove("is-selected"));
+      if (radio.checked) {
+        const label = radio.closest(".pay-option");
+        if (label) label.classList.add("is-selected");
+      }
+      validateField("pago");
+    });
+  });
+
+  if (bookingForm) {
+    bookingForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      let valid = true;
+      Object.keys(fields).forEach((key) => { if (!validateField(key)) valid = false; });
+      if (!validateMesa()) valid = false;
+      if (!valid) return;
+
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "FA-";
+      for (let i = 0; i < 4; i++) code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+
+      const resCode = document.getElementById("resCode");
+      const resMesa = document.getElementById("resMesa");
+      const resZona = document.getElementById("resZona");
+      const resCapacidad = document.getElementById("resCapacidad");
+      const resFecha = document.getElementById("resFecha");
+      const resHora = document.getElementById("resHora");
+      const resPersonas = document.getElementById("resPersonas");
+      const resOcasion = document.getElementById("resOcasion");
+      const resPago = document.getElementById("resPago");
+      const resNombre = document.getElementById("resNombre");
+      const resTelefono = document.getElementById("resTelefono");
+      const resCorreo = document.getElementById("resCorreo");
+
+      if (resCode) resCode.textContent = code;
+      if (resMesa) resMesa.textContent = inputMesaId ? inputMesaId.value : "—";
+      if (resZona) resZona.textContent = inputMesaZona ? inputMesaZona.value : "—";
+      if (resCapacidad) resCapacidad.textContent = inputMesaCap ? inputMesaCap.value : "—";
+      if (resFecha) resFecha.textContent = dateInput ? dateInput.value : "—";
+      if (resHora) resHora.textContent = document.getElementById("bkTime") ? document.getElementById("bkTime").value : "—";
+      if (resPersonas) resPersonas.textContent = personasSelect ? personasSelect.value : "—";
+      if (resOcasion) {
+        const occ = document.getElementById("bkOccasion");
+        resOcasion.textContent = occ ? occ.value : "—";
+      }
+      if (resPago) {
+        const pay = document.querySelector('input[name="pago"]:checked');
+        resPago.textContent = pay ? pay.value : "—";
+      }
+      if (resNombre) resNombre.textContent = document.getElementById("bkName") ? document.getElementById("bkName").value.trim() : "—";
+      if (resTelefono) resTelefono.textContent = document.getElementById("bkPhone") ? document.getElementById("bkPhone").value.trim() : "—";
+      if (resCorreo) resCorreo.textContent = document.getElementById("bkEmail") ? document.getElementById("bkEmail").value.trim() : "—";
+
+      if (reserveLayout) reserveLayout.hidden = true;
+      if (confirmation) confirmation.hidden = false;
+    });
+  }
+
+  if (btnNuevaReserva) {
+    btnNuevaReserva.addEventListener("click", () => {
+      if (confirmation) confirmation.hidden = true;
+      if (reserveLayout) reserveLayout.hidden = false;
+      if (bookingForm) bookingForm.reset();
+      clearSelection();
+      document.querySelectorAll(".field__error").forEach((e) => { e.textContent = ""; });
+      document.querySelectorAll(".has-error").forEach((e) => { e.classList.remove("has-error"); });
+      document.querySelectorAll(".pay-option.is-selected").forEach((e) => { e.classList.remove("is-selected"); });
+    });
+  }
+
+  // ============================================================
+  // 8. GALERÍA + LIGHTBOX
+  // ============================================================
+  const galleryItems = Array.from(document.querySelectorAll(".gallery__item"));
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
+  const lightboxCaption = document.getElementById("lightboxCaption");
+  const lightboxClose = document.getElementById("lightboxClose");
+  const lightboxPrev = document.getElementById("lightboxPrev");
+  const lightboxNext = document.getElementById("lightboxNext");
+  let lightboxIndex = 0;
+  let lightboxReturnFocus = null;
+
+  if (lightbox && galleryItems.length) {
+    function renderLightbox() {
+      const item = galleryItems[lightboxIndex];
+      const img = item.querySelector("img");
+      lightboxImg.src = img.src;
+      lightboxImg.alt = img.alt;
+      lightboxCaption.textContent = item.getAttribute("data-caption") || "";
+    }
+    function openLightbox(index) {
+      lightboxIndex = index;
+      lightboxReturnFocus = galleryItems[index];
+      renderLightbox();
+      lightbox.hidden = false;
+      document.body.style.overflow = "hidden";
+      requestAnimationFrame(() => {
+        lightbox.classList.add("is-open");
+        if (lightboxClose) lightboxClose.focus();
+      });
+    }
+    function closeLightbox() {
+      lightbox.classList.remove("is-open");
+      document.body.style.overflow = "";
+      setTimeout(() => {
+        if (!lightbox.classList.contains("is-open")) lightbox.hidden = true;
+      }, 380);
+      if (lightboxReturnFocus && lightboxReturnFocus.focus) {
+        lightboxReturnFocus.focus();
+        lightboxReturnFocus = null;
+      }
+    }
+    function step(delta) {
+      lightboxIndex = (lightboxIndex + delta + galleryItems.length) % galleryItems.length;
+      renderLightbox();
+    }
+    galleryItems.forEach((item, index) => {
+      item.tabIndex = 0;
+      item.setAttribute("role", "button");
+      const caption = item.getAttribute("data-caption");
+      if (caption) item.setAttribute("aria-label", `Ampliar imagen: ${caption}`);
+      item.addEventListener("click", () => openLightbox(index));
+      item.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openLightbox(index);
+        }
+      });
+    });
+    if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+    if (lightboxPrev) lightboxPrev.addEventListener("click", () => step(-1));
+    if (lightboxNext) lightboxNext.addEventListener("click", () => step(1));
+    lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener("keydown", (e) => {
+      if (!lightbox.classList.contains("is-open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") step(-1);
+      if (e.key === "ArrowRight") step(1);
+    });
+  }
+
+  // ============================================================
+  // 9. GSAP + SCROLLTRIGGER (animaciones sutiles)
+  // ============================================================
+  if (window.gsap && window.ScrollTrigger && !reduceMotion) {
+    window.gsap.registerPlugin(window.ScrollTrigger);
+
+    // Reveals de texto e imagen
+    gsap.utils.toArray(".reveal").forEach((el) => {
+      gsap.fromTo(
+        el,
+        { y: 22, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          ease: "power2.out",
+          scrollTrigger: { trigger: el, start: "top 88%", once: true }
+        }
+      );
+    });
+
+    // Clip-path suave en imágenes editoriales
+    gsap.utils.toArray("[data-clip]").forEach((el) => {
+      gsap.fromTo(
+        el,
+        { clipPath: "inset(0 100% 0 0)" },
+        {
+          clipPath: "inset(0 0 0 0)",
+          duration: 0.8,
+          ease: "power2.out",
+          scrollTrigger: { trigger: el, start: "top 86%", once: true }
+        }
+      );
+    });
+
+    // Parallax muy sutil en hero y spread
+    gsap.utils.toArray(".hero__img").forEach((el) => {
+      gsap.to(el, {
+        yPercent: -6,
+        ease: "none",
+        scrollTrigger: { trigger: ".hero", start: "top bottom", end: "bottom top", scrub: true }
+      });
+    });
+    gsap.utils.toArray(".parallax").forEach((el) => {
+      const speed = parseFloat(el.getAttribute("data-speed")) || 0.05;
+      gsap.to(el, {
+        yPercent: -speed * 40,
+        ease: "none",
+        scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true }
+      });
+    });
+
+    // Líneas divisorias: scaleX 0 → 1
+    gsap.utils.toArray(".section__head .eyebrow::after").forEach(() => {
+      // Pseudo-elementos no se animan directamente; se omite intencionalmente
+    });
+  }
+
+  // ============================================================
+  // 10. NAVEGACIÓN MÓVIL + LINKS SUAVES
+  // ============================================================
+  const navToggle = document.getElementById("navToggle");
+  const navMenu = document.getElementById("nav-menu");
+
+  function closeMenu() {
+    if (navMenu) navMenu.classList.remove("is-open");
+    if (navToggle) navToggle.setAttribute("aria-expanded", "false");
+  }
+
+  if (navToggle && navMenu) {
+    navToggle.addEventListener("click", () => {
+      const isOpen = navMenu.classList.toggle("is-open");
+      navToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    });
+    navMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", closeMenu);
+    });
+    document.addEventListener("click", (e) => {
+      if (!navMenu.contains(e.target) && !navToggle.contains(e.target)) closeMenu();
+    });
+  }
+
   document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener("click", (e) => {
       const href = anchor.getAttribute("href");
@@ -751,4 +799,12 @@
       }
     });
   });
+
+  // ============================================================
+  // 11. INICIALIZAR
+  // ============================================================
+  renderTables();
+  syncGuestsFilter();
+  const yearEl = document.getElementById("year");
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
 })();
